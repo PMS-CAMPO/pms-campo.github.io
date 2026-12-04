@@ -9410,4 +9410,33 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
        'Su pedido llegó a BTS. El coordinador le entregará una clave nueva; no vuelva a pedirla.';}}catch(e){}return _a.call(window,t);};
    try{return _ao.apply(this,arguments);}finally{window.alert=_a;}};}
 }catch(e){try{console.error('v539 pedidos de clave',e);}catch(_){}}})();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;const $$=id=>document.getElementById(id);
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const nn=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ function vigentes(){let L=[];try{L=(typeof contratosLista==='function'?contratosLista():((typeof VERSION!=='undefined'&&VERSION&&VERSION.contratos)||[]));}catch(e){}
+   const hoy=new Date().toISOString().slice(0,10);return (L||[]).filter(c=>c&&c.contrato&&(!c.fecha_fin||String(c.fecha_fin).slice(0,10)>=hoy));}
+ function delContratista(nom){const n=nn(nom);if(!n)return [];return vigentes().filter(c=>{const m=nn(c.contratista);return m&&(m.includes(n)||n.includes(m));});}
+ function preselect(){const s=$$('v548ctr'),k=$$('ambcon');if(!s||!k)return;const L=delContratista(k.value=='__otro'?(($$('ambconx')||{}).value||''):k.value);
+   s.value=L.length==1?L[0].contrato:'';}
+ W.v548Vigentes=vigentes;W.v548DelContratista=delContratista;
+ if(typeof W.ambNueva==='function'){const _n=W.ambNueva;W.ambNueva=function(){const r=_n.apply(this,arguments);try{
+     const k=$$('ambcon');if(k&&!$$('v548ctr')){const L=vigentes();
+       const html=`<div id="v548box" style="margin-top:10px"><div style="font-size:13px;font-weight:bold;color:#2e7d32;margin:6px 0 3px">Contrato</div>
+        <select id="v548ctr" style="width:100%;font-size:16px;padding:10px"><option value="">Por confirmar (el sistema lo deduce por el trayecto)</option>${L.map(c=>`<option value="${H(c.contrato)}">${H(c.contrato)} · ${H(c.contratista||'')}${c.fecha_fin?' · hasta '+H(String(c.fecha_fin).slice(0,10)):''}</option>`).join('')}</select>
+        <div style="font-size:11.5px;color:#666;margin-top:2px">Si el contratista tiene dos contratos, elija el de este frente: los avisos de fin de contrato salen por él.</div></div>`;
+       const ref=$$('ambotro')||k;ref.insertAdjacentHTML('afterend',html);
+       const _oc=k.onchange;k.onchange=function(){try{if(_oc)_oc.apply(this,arguments);}catch(e){}preselect();};const x=$$('ambconx');if(x)x.addEventListener('input',preselect);preselect();}
+   }catch(e){console.error('v548 nueva',e);}return r;};}
+ if(typeof W.ambNuevaOk==='function'){const _ok=W.ambNuevaOk;W.ambNuevaOk=function(){const ctr=(($$('v548ctr')||{}).value||'').trim();let antes={};
+   try{antes=Object.assign({},(W.ambLocal&&W.ambLocal().insp)||{});}catch(e){}
+   const r=_ok.apply(this,arguments);
+   try{const AML=W.ambLocal&&W.ambLocal();if(AML&&AML.insp){Object.keys(AML.insp).forEach(id=>{if(!antes[id]){AML.insp[id].contrato=ctr;}});
+     try{IDB.put('kv','amb_local',AML).catch(()=>{});}catch(e){}}}catch(e){console.error('v548 ok',e);}return r;};}
+ if(typeof W.regSistema==='function'){const _rs=W.regSistema;W.regSistema=function(t,o){try{
+     if(t=='ambiental'&&o&&o.evento=='aspecto'&&!o.contrato){const AML=W.ambLocal&&W.ambLocal();const I=AML&&AML.insp&&AML.insp[o.inspeccion];
+       arguments[1]=Object.assign({},o,{contrato:(I&&I.contrato)||'por confirmar'});}
+   }catch(e){console.error('v548 regSistema',e);}return _rs.apply(this,arguments);};try{regSistema=W.regSistema;}catch(e){}}
+})();
 </script></body></html>
