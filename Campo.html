@@ -9192,4 +9192,53 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  window.v533aplicar=aplicar;
  const _ap=avPedir;avPedir=window.avPedir=function(){return Promise.resolve(_ap.apply(this,arguments)).then(n=>{try{if(aplicar()&&typeof masCaja=='function'){const c=masCaja();if(c&&c.querySelector('#ctr322,.act322'))try{inicioBoton();}catch(e){}}}catch(e){}return n;});};
 })();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const kmTxt=k=>(Math.round(k*10)/10).toFixed(1).replace('.',',');
+ const prT=m=>{try{return prTxt(m);}catch(e){m=Math.round(+m||0);return Math.floor(m/1000)+'+'+String(m%1000).padStart(3,'0');}};
+ const prN=s=>{try{const v=(window.p90PrLeer||prNum)(s);return v==null||isNaN(v)?null:+v;}catch(e){const m=String(s||'').match(/(\d+)\s*\+\s*(\d+)/);return m?(+m[1])*1000+(+m[2]):null;}};
+ const QUE=[[/puente/i,'🌉 Puente: los 13 componentes de la inspección rutinaria'],[/drenaje/i,'💧 Obras de drenaje (cunetas, alcantarillas, descoles)'],
+   [/verificar/i,'✅ Una reparación ya hecha: ¿aguantó o se volvió a abrir? (foto de después)'],[/da[ñn]o cr[ií]tico/i,'🚨 Un daño crítico del pavimento, en un solo punto'],
+   [/tramos/i,'🛣 Daños del pavimento (huecos, grietas, ahuellamiento) en los tramos marcados'],[/riesgo/i,'⚠️ Elementos de mayor riesgo (según el motivo: señales, defensas, taludes…)'],
+   [/frente/i,'🏗 El frente de obra del contratista: calidad, cantidades y seguridad vial'],[/video/i,'🎥 Video del recorrido (botón «Grabar recorrido»)'],
+   [/calibraci/i,'📏 Medidas de daños con la regla de 1 m (para calibrar)'],[/se[ñn]al/i,'🚧 Señales de tránsito']];
+ function elementos(t){const els=(t.els||[]).filter(Boolean);if(!els.length)return '';
+   if(els.every(e=>/^PT/.test(e)))return '';      // puente: lo dice el tipo
+   let D=[];try{D=invDatos().todos;}catch(e){}const c={};
+   els.forEach(e=>{const d=D.find(x=>x.Id==e);let n='';try{n=d?String(invTitulo(d)||'').trim():'';}catch(_){}n=n||'elemento del inventario';c[n.toLowerCase()]=(c[n.toLowerCase()]||0)+1;});
+   return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([n,k])=>k+' × '+n).join(', ');}
+ function queRevisar(t){const el=elementos(t);const tp=String(t.tipo||'');let base='';for(const [re,txt] of QUE)if(re.test(tp)){base=txt;break;}
+   if(el)return (base?base.split(':')[0].replace(/\s*\(.*\)$/,'')+': ':'')+el;
+   return base||tp;}
+ function largoPR(t){const a=prN(t.pri_),b=prN(t.prf);return (a!=null&&b!=null&&b!=a)?Math.abs(b-a)/1000:null;}
+ function cuanto(t){const L=largoPR(t);const km=parseFloat(String(t.km||'').replace(',','.'));const tr=(t.tr||[]).filter(x=>x&&x.length==2);const els=(t.els||[]).filter(Boolean);
+   if(t.ref)return 'Un solo punto: el sitio de la reparación.';
+   if(tr.length){const s=tr.reduce((a,x)=>a+Math.abs(x[1]-x[0]),0)/1000;
+     return `Recorra solo ${tr.length} tramo${tr.length>1?'s':''} corto${tr.length>1?'s':''} que suma${tr.length>1?'n':''} ${kmTxt(s)} km`+(L&&L>s+0.05?` (no todo de PR a PR, que son ${kmTxt(L)} km)`:'')+'.';}
+   if(els.length&&!els.every(e=>/^PT/.test(e)))return `Vaya a cada elemento (${els.length})`+(L?`: están entre PR ${H(t.pri_)} y ${H(t.prf)}; no hace falta revisar los ${kmTxt(L)} km completos`:'')+'.';
+   if(L&&!isNaN(km)&&Math.abs(L-km)<=0.05)return `Recorrer de PR a PR (${kmTxt(L)} km).`;
+   if(L&&!isNaN(km)&&km<L)return `Revisar ${kmTxt(km)} km dentro del tramo de PR ${H(t.pri_)} a ${H(t.prf)} (${kmTxt(L)} km): vea el motivo.`;
+   if(/video/i.test(t.tipo||'')&&!isNaN(km))return `Todo el trayecto ${H(t.t)} (${kmTxt(km)} km).`;
+   if(/riesgo/i.test(t.tipo||'')&&!t.pri_&&!isNaN(km)&&km>0.1)return `Solo los sitios que dice el motivo, en el trayecto ${H(t.t)} (unos ${kmTxt(km)} km).`;
+   if(t.pri_&&(!t.prf||t.prf==t.pri_))return `Un solo punto: PR ${H(t.pri_)}.`;
+   return '';}
+ function tramosLista(t){const tr=(t.tr||[]).filter(x=>x&&x.length==2);if(tr.length<2)return '';
+   return `<details style="margin-top:3px"><summary style="cursor:pointer;color:#004A61">Ver los ${tr.length} tramos</summary><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">`+
+     tr.map(x=>`<span style="background:#e3f2fd;border-radius:6px;padding:2px 6px">${prT(x[0])} – ${prT(x[1])}</span>`).join('')+'</div></details>';}
+ function caja(t){const q=queRevisar(t),c=cuanto(t);if(!q&&!c)return '';
+   return `<div class="v536q" style="background:#f1f8e9;border-radius:8px;padding:6px 8px;margin:4px 0 6px;font-size:12.5px;color:#1b3a1b;line-height:1.4">`+
+     (q?`<div><b>Qué revisar:</b> ${H(q)}</div>`:'')+(c?`<div><b>Cuánto:</b> ${c}</div>`:'')+tramosLista(t)+'</div>';}
+ window.v536Que={queRevisar,cuanto,caja};
+
+ try{if(typeof tareaTitulo==='function'){const _tt=tareaTitulo;window.tareaTitulo=tareaTitulo=function(t){let s=_tt.apply(this,arguments);try{
+     const L=largoPR(t);const km=parseFloat(String(t.km||'').replace(',','.'));
+     if(t.km&&L&&!isNaN(km)&&km<L-0.05)s=s.replace(' · '+t.km+' km',' · '+kmTxt(km)+' km por revisar');}catch(e){}return s;};}}catch(e){console.error('v536 titulo',e);}
+
+ function poner(){const tareas=((typeof VERSION!=='undefined'&&VERSION&&VERSION.tareas)||[]);
+   document.querySelectorAll('.v449t[data-id]').forEach(div=>{if(div.querySelector('.v536q'))return;const t=tareas.find(x=>x.id==div.getAttribute('data-id'));if(!t)return;
+     const h=caja(t);if(!h)return;const mot=div.children[1];if(mot)mot.insertAdjacentHTML('beforebegin',h);else div.insertAdjacentHTML('beforeend',h);});}
+ window.v536Poner=poner;
+ if(typeof window.v449Hoy==='function'){const _h=window.v449Hoy;window.v449Hoy=function(){const r=_h.apply(this,arguments);try{poner();}catch(e){console.error('v536',e);}return r;};}
+})();
 </script></body></html>
