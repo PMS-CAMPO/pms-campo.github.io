@@ -9442,4 +9442,27 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
        arguments[1]=Object.assign({},o,{contrato:(I&&I.contrato)||'por confirmar'});}
    }catch(e){console.error('v548 regSistema',e);}return _rs.apply(this,arguments);};try{regSistema=W.regSistema;}catch(e){}}
 })();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;
+ if(typeof W.bitacoraGuardar!=='function')return;
+ const val=id=>{const o=document.getElementById(id);return o?String(o.value||'').trim():'';};
+ let ULT={firma:'',t:0};
+ const _bg=W.bitacoraGuardar;
+ W.bitacoraGuardar=function(){
+  try{
+   const usr=val('busr'),txt=val('btxt'),ctr=val('bctr');
+   const fecha=val('bfecha')||(typeof _hoyLocal==='function'?_hoyLocal():new Date().toISOString().slice(0,10));
+   if(usr&&txt){      // con datos incompletos sigue el camino de siempre (la app dice qué falta)
+    const firma=[usr,ctr,fecha,txt].join('|');
+    if(firma===ULT.firma&&Date.now()-ULT.t<60000){console.warn('v552: segundo toque en Guardar ignorado');return;}
+    let ya=[];try{if(typeof W.v471BitacorasDe==='function')ya=(W.v471BitacorasDe(ctr)||[]).filter(b=>String(b.fecha||'').slice(0,10)==fecha&&(!ctr||String(b.contrato||'')==ctr));}catch(e){}
+    if(ya.length&&!confirm(`⚠ Ya hay ${ya.length===1?'una bitácora':ya.length+' bitácoras'} del ${fecha}${ctr?' para '+ctr:''} (${ya.map(b=>b.est||'registrada').join(', ')}).\n\nSe lleva una sola bitácora por día. ¿Seguro que quiere guardar OTRA?\n\n«Aceptar» = guardar otra · «Cancelar» = no guardar`))return;
+    ULT={firma:firma,t:Date.now()};
+   }
+  }catch(e){console.error('v552 bitácora',e);}
+  return _bg.apply(this,arguments);
+ };
+ try{bitacoraGuardar=W.bitacoraGuardar;}catch(e){}
+})();
 </script></body></html>
