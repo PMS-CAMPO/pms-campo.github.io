@@ -9241,4 +9241,62 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  window.v536Poner=poner;
  if(typeof window.v449Hoy==='function'){const _h=window.v449Hoy;window.v449Hoy=function(){const r=_h.apply(this,arguments);try{poner();}catch(e){console.error('v536',e);}return r;};}
 })();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;const $$=id=>document.getElementById(id);
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const VV=()=>(typeof VERSION!=='undefined'&&VERSION)||{};
+ const RE_OBS=/^\s*Observación \(opcional\)\s*$/;
+ let PEND=null;      // {txt, fotos}: lo que escribió en la ventana, para la validación que se manda enseguida
+ let FOTOS=[];
+
+ function cerrar(){const v=$$('v537obs');if(v)v.remove();}
+ function pintarFotos(){const c=$$('v537fotos');if(!c)return;c.innerHTML=FOTOS.map((d,i)=>`<span style="position:relative;display:inline-block;margin:3px"><img src="${d}" style="width:64px;height:64px;object-fit:cover;border-radius:6px"><button type="button" onclick="v537QuitarFoto(${i})" style="position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:#b71c1c;color:#fff;font-size:12px">✕</button></span>`).join('');}
+ W.v537QuitarFoto=function(i){FOTOS.splice(i,1);pintarFotos();};
+ W.v537Foto=function(){if(FOTOS.length>=3){alert('Máximo 3 fotos.');return;}
+   try{if(typeof camAbrir==='function'){camAbrir('foto',d=>{FOTOS.push(d);pintarFotos();},{tipo:'obra',n:FOTOS.length});return;}}catch(e){console.error('v537 cámara',e);}
+   const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;
+     const go=d=>{FOTOS.push(d);pintarFotos();};try{if(typeof c73CargarFoto==='function'){c73CargarFoto(f,go);return;}}catch(e){}const fr=new FileReader();fr.onload=()=>go(fr.result);fr.readAsDataURL(f);};i.click();};
+ function ventana(titulo,sigue){cerrar();FOTOS=[];
+   document.body.insertAdjacentHTML('beforeend',`<div id="v537obs" style="position:fixed;inset:0;z-index:2950;background:rgba(0,0,0,.55);display:flex;align-items:flex-end">
+    <div style="background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:14px 14px 0 0;padding:14px 14px 18px;box-sizing:border-box">
+     <div style="font-size:16px;font-weight:bold;color:#004A61">${H(titulo)}</div>
+     <div style="font-size:12px;color:#555;margin:2px 0 8px">Si vio algo (por ejemplo, un parche con imperfecciones), déjelo escrito o con foto: la obra sigue al siguiente paso <b>sin devolverla</b> y la nota queda en la obra para el seguimiento. Si no hay nada que anotar, toque «Seguir».</div>
+     <textarea id="v537txt" rows="3" maxlength="300" placeholder="Observación (opcional)" style="width:100%;box-sizing:border-box;border:1px solid #b0bec5;border-radius:8px;padding:8px;font-size:15px"></textarea>
+     <div id="v537fotos" style="margin:6px 0"></div>
+     <div style="display:flex;gap:8px;margin-top:6px">
+      <button type="button" onclick="v537Foto()" style="flex:1;border:0;border-radius:8px;padding:12px;background:#004A61;color:#fff;font-size:15px">📷 Foto</button>
+      <button type="button" id="v537ok" style="flex:2;border:0;border-radius:8px;padding:12px;background:#2e7d32;color:#fff;font-size:15px;font-weight:bold">✓ Seguir sin devolver</button></div>
+     <button type="button" onclick="v537Cancelar()" style="width:100%;margin-top:8px;border:0;border-radius:8px;padding:10px;background:#eceff1;font-size:14px">Cancelar (no pasa todavía)</button></div></div>`);
+   $$('v537ok').onclick=function(){const txt=String(($$('v537txt')||{}).value||'').trim();const f=FOTOS.slice(0,3);cerrar();sigue(txt,f);};}
+ W.v537Cancelar=function(){cerrar();FOTOS=[];};
+
+ function conPendiente(txt,fotos,fn){const _pr=W.prompt;PEND={txt,fotos:fotos||[]};
+   W.prompt=function(msg){if(PEND&&RE_OBS.test(String(msg||'')))return PEND.txt;return _pr.apply(this,arguments);};
+   try{return fn();}finally{W.prompt=_pr;PEND=null;}}
+ if(typeof W.regSistema==='function'){const _rs=W.regSistema;W.regSistema=function(t,o){try{
+   if(t=='validacion'&&o&&PEND&&String(o.estado||'')!='rechazado'){const ex={con_obs:(PEND.txt||PEND.fotos.length||PEND.usadas)?1:0};
+     if(PEND.fotos.length){ex.fotos=PEND.fotos.slice(0,3);PEND.fotos=[];}      // en un sitio completo, las fotos van con la primera caja
+     else if(PEND.usadas)ex.observacion=String(o.observacion||'')+(String(o.observacion||'').trim()?' ':'')+'(foto en la primera caja del sitio)';
+     if(ex.fotos)PEND.usadas=1;arguments[1]=Object.assign({},o,ex);}
+  }catch(e){console.error('v537 regSistema',e);}return _rs.apply(this,arguments);};try{regSistema=W.regSistema;}catch(e){}}
+
+ if(typeof W.validarObra==='function'){const _vo=W.validarObra;W.validarObra=function(id,estado){
+   if(estado=='rechazado'||W.V537_DIRECTO)return _vo.apply(this,arguments);
+   const o=(VV().por_validar||[]).find(x=>x.id==id);const args=arguments,self=this;
+   ventana('✓ '+String(estado||'Pasar')+(o?' · '+(o.act||'')+(o.cant?' '+o.cant+' '+(o.un||''):''):''),(txt,f)=>{conPendiente(txt,f,()=>_vo.apply(self,args));});};
+   try{validarObra=W.validarObra;}catch(e){}}
+ if(typeof W.v445SitioAccion==='function'){const _sa=W.v445SitioAccion;W.v445SitioAccion=function(k,estado){
+   if(estado=='rechazado'||W.V537_DIRECTO)return _sa.apply(this,arguments);const args=arguments,self=this;
+   ventana('✓ '+String(estado||'Pasar')+' · todo el sitio',(txt,f)=>{conPendiente(txt,f,()=>_sa.apply(self,args));});};}
+
+ function notasHTML(o){const N=(o&&o.notas)||[];if(!N.length)return '';
+   return `<div class="v537n" style="background:#fff8e1;border-left:4px solid #f9a825;border-radius:6px;padding:4px 7px;margin:4px 0;font-size:12px;color:#5d4037"><b>📝 Notas de la revisión (${N.length})</b>`+N.map(t=>`<div style="margin-top:2px">${H(t)}</div>`).join('')+'</div>';}
+ W.v537Notas=notasHTML;
+ function poner(){const PV=VV().por_validar||[];
+   document.querySelectorAll('button[onclick^="validarObra(\'"]').forEach(b=>{const m=/validarObra\('([^']+)'/.exec(b.getAttribute('onclick')||'');if(!m)return;
+     const fila=b.parentNode;if(!fila||!fila.parentNode||fila.parentNode.querySelector('.v537n'))return;const o=PV.find(x=>x.id==m[1]);const h=notasHTML(o);if(h)fila.insertAdjacentHTML('beforebegin',h);});}
+ W.v537Poner=poner;
+ if(typeof W.validarPanel==='function'){const _vp=W.validarPanel;W.validarPanel=function(){const r=_vp.apply(this,arguments);try{poner();setTimeout(poner,120);}catch(e){console.error('v537 notas',e);}return r;};try{validarPanel=W.validarPanel;}catch(e){}}
+})();
 </script></body></html>

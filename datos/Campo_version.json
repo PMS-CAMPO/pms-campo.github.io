@@ -1,5 +1,5 @@
 {
-"generado": "2026-12-04 06:15",
+"generado": "2026-12-04 06:28",
 "secciones": 4788,
 "fotos": 539,
 "escenarios": [
@@ -21,6 +21,5 @@
 "Campo_fichas_5.json.gz"
 ],
 "plan_gz": "Campo_plan.json.gz",
-"extra_gz": "Campo_extra.json.gz",
-"rapida": "2026-12-04 06:15"
+"extra_gz": "Campo_extra.json.gz"
 }
