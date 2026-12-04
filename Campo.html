@@ -9299,4 +9299,65 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  W.v537Poner=poner;
  if(typeof W.validarPanel==='function'){const _vp=W.validarPanel;W.validarPanel=function(){const r=_vp.apply(this,arguments);try{poner();setTimeout(poner,120);}catch(e){console.error('v537 notas',e);}return r;};try{validarPanel=W.validarPanel;}catch(e){}}
 })();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;const $$=id=>document.getElementById(id);
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ACEPT=['revisado','validado','aprobado'];
+ const EVT={revisado:['🔎','Revisada (inspector)','#00897b'],validado:['✔','Validada (coordinador)','#1565c0'],aprobado:['✅','Aprobada (gestor) · va al acta','#4a148c']};
+ let FILTRO='todas',MIAS=false;const ABIERTO=new Set();
+ const yo=()=>{try{return localStorage.getItem('pms_usuario')||'';}catch(e){return '';}};
+ const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:0;};
+ const fm=n=>{try{return typeof fmt=='function'?fmt(n,1):String(Math.round(n*10)/10);}catch(e){return String(n);}};
+ const pr=v=>{const s=String(v==null?'':v).trim();if(/^\d+(\.\d+)?$/.test(s)&&typeof prTxt=='function'){try{return prTxt(+s);}catch(e){}}return s;};      // 2338.0 → 2+338
+ function ctrDe(k){try{const c=(contratosLista()||[]).find(x=>x.contrato==k);return c&&c.contratista?String(c.contratista):'';}catch(e){return '';}}
+ function todas(){let L=[];try{L=typeof W.apVisibles=='function'?W.apVisibles():((typeof VERSION!='undefined'&&VERSION&&VERSION.recibidos)||[]).filter(x=>x.act||x.c);}catch(e){console.error('v538 lista',e);}
+   return L.filter(x=>ACEPT.includes(String(x.ev||'')));}
+ function pasoMio(x){const u=yo();if(!u)return false;return (x.h||[]).some(p=>String(p[1]||'')==u)||String(x.vpor||'')==u;}
+ W.v538Lista=function(){return todas();};
+ W.v538N=function(){return todas().length;};
+
+ function suma(L){const s={};L.forEach(x=>{const u=String(x.un||'').trim()||'und';s[u]=(s[u]||0)+num(x.cant);});return Object.keys(s).map(u=>fm(s[u])+' '+H(u)).join(' · ');}
+ function tarjeta(x){const e=EVT[x.ev]||['·',x.ev,'#555'];
+   const pasos=(x.h||[]).filter(p=>p&&p[0]&&p[0]!='registrado').map(p=>`<div>${(EVT[p[0]]||['·'])[0]} ${H((EVT[p[0]]||[0,p[0]])[1].split(' ·')[0])} · <b>${H(p[1])}</b>${p[2]?' · '+H(String(p[2]).slice(0,16)):''}</div>`).join('')
+     ||(x.vpor?`<div>${e[0]} ${H(e[1].split(' ·')[0])} · <b>${H(x.vpor)}</b>${x.vf?' · '+H(x.vf):''}</div>`:'');
+   const notas=(typeof W.v537Notas=='function')?W.v537Notas(x):'';
+   const ver=(typeof FICHA!='undefined'&&x.cod&&FICHA[x.cod])?`<button type="button" onclick="masCerrar();ficha('${H(String(x.cod).replace(/[\\']/g,''))}',true)" style="margin-top:5px;background:#fff;color:#004A61;border:1px solid #004A61;border-radius:6px;padding:5px 9px;font-size:12px">Ver tramo</button>`:'';
+   return `<div style="background:#fff;border-radius:8px;padding:7px 9px;margin:5px 0;border-left:5px solid ${e[2]};font-size:12px">
+     <b style="font-size:13px">${H(x.act||'Obra')}</b>${x.cant?' · <b>'+fm(num(x.cant))+' '+H(x.un||'')+'</b>':''}${x.fe?' · obra del '+H(x.fe):''}
+     <div style="color:#555">${H(x.c||'')}${x.p1?' · PR '+H(pr(x.p1))+(x.p2?'–'+H(pr(x.p2)):''):''}${x.la&&x.an?' · '+H(x.la)+' × '+H(x.an)+' m':''}</div>
+     <div style="color:${e[2]};font-weight:bold;margin-top:2px">${e[0]} ${H(e[1])}</div>
+     <div style="color:#444;margin-top:2px">${pasos}</div>${x.vobs?`<div style="color:#5d4037"><i>Obs.: ${H(x.vobs)}</i></div>`:''}${notas}${ver}</div>`;}
+
+ W.v538Abrir=function(f){if(f)FILTRO=f;
+   const T=todas();const T2=MIAS?T.filter(pasoMio):T;const L=T2.filter(x=>FILTRO=='todas'||x.ev==FILTRO);
+   const cnt=k=>T2.filter(x=>k=='todas'||x.ev==k).length;
+   const chip=(k,t)=>`<span onclick="v538Abrir('${k}')" style="display:inline-block;margin:2px;padding:6px 10px;border-radius:14px;font-size:12px;cursor:pointer;border:1px solid #bbb;${FILTRO==k?'background:#004A61;color:#fff':'background:#fff'}">${t} (${cnt(k)})</span>`;
+   const G={};L.forEach(x=>{const ct=ctrDe(x.c)||(x.c?'Contrato '+x.c:'Sin contratista');const cu=String(x.u||'').trim()||'Sin cuadrilla';(G[ct]=G[ct]||{});(G[ct][cu]=G[ct][cu]||[]).push(x);});
+   let h=`<div style="font-size:12px;color:#555;margin:4px 0 6px">Obras que ya pasaron la revisión del inspector (y las que siguieron al coordinador y al gestor), de los últimos 120 días, agrupadas por <b>contratista</b> y <b>cuadrilla</b>. Toque un grupo para abrirlo. Aquí solo se consulta: no se cambia nada.</div>
+    <div style="display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap"><button type="button" onclick="validarPanel()" style="border:1px solid #004A61;border-radius:8px;padding:8px 10px;background:#fff;color:#004A61;font-weight:bold;font-size:13px">← Volver a Validar obras</button>
+     <label style="display:flex;align-items:center;gap:5px;font-size:13px;background:#fff;border:1px solid #bbb;border-radius:8px;padding:6px 9px"><input type="checkbox" id="v538mias" ${MIAS?'checked':''} onchange="v538Mias(this.checked)"> Solo las que pasé yo</label></div>
+    <div>${chip('todas','Todas')}${chip('revisado','🔎 Revisadas')}${chip('validado','✔ Validadas')}${chip('aprobado','✅ Aprobadas')}</div>`;
+   const cts=Object.keys(G).sort((a,b)=>a.localeCompare(b));
+   if(!cts.length)h+=`<div style="padding:14px;color:#666;text-align:center">${MIAS?'No hay obras que usted haya pasado en este estado.':'No hay obras revisadas en este estado.'}</div>`;
+   cts.forEach((ct,i)=>{const cus=Object.keys(G[ct]).sort((a,b)=>a.localeCompare(b));const todasCt=[].concat(...cus.map(c=>G[ct][c]));const kc='c'+i;const ab=ABIERTO.has(ct);
+     h+=`<div style="background:#e3edf2;border-radius:10px;margin:7px 0;padding:2px 6px 4px">
+      <div onclick="v538Tog(${H(JSON.stringify(ct))})" style="cursor:pointer;padding:7px 4px;font-size:14px;font-weight:bold;color:#004A61">${ab?'▾':'▸'} ${H(ct)} <span style="font-weight:normal;color:#333;font-size:12px">· ${todasCt.length} obra(s) · ${suma(todasCt)}</span></div>`;
+     if(ab)cus.forEach(cu=>{const Lc=G[ct][cu].slice().sort((a,b)=>String(b.vf||b.fe||'').localeCompare(String(a.vf||a.fe||'')));const kk=ct+'||'+cu;const ab2=ABIERTO.has(kk);
+       h+=`<div style="background:#f6f9fb;border-radius:8px;margin:4px 0 4px 8px;padding:2px 6px">
+        <div onclick="v538Tog(${H(JSON.stringify(kk))})" style="cursor:pointer;padding:6px 2px;font-size:13px;font-weight:bold;color:#37474f">${ab2?'▾':'▸'} 👷 ${H(cu)} <span style="font-weight:normal;font-size:12px">· ${Lc.length} obra(s) · ${suma(Lc)}</span></div>
+        ${ab2?Lc.slice(0,150).map(tarjeta).join('')+(Lc.length>150?`<div style="font-size:11px;color:#666">… y ${Lc.length-150} más</div>`:''):''}</div>`;});
+     h+='</div>';});
+   masPanel('📚 Obras ya revisadas y aceptadas',h);};
+ W.v538Tog=function(k){if(ABIERTO.has(k))ABIERTO.delete(k);else ABIERTO.add(k);W.v538Abrir();};
+ W.v538Mias=function(v){MIAS=!!v;W.v538Abrir();};
+
+ function boton(){try{const box=$$('masbox');if(!box)return;const cont=box.firstElementChild;if(!cont||cont.querySelector('#v538b'))return;
+   const tit=cont.firstElementChild;if(!tit||!/Validar obras/.test(tit.textContent||''))return;
+   const d=document.createElement('div');d.id='v538b';d.style.cssText='margin:6px 0';
+   d.innerHTML=`<button type="button" onclick="v538Abrir('todas')" style="width:100%;border:1px solid #4a148c;border-radius:8px;padding:9px 10px;background:#f3e5f5;color:#4a148c;font-weight:bold;font-size:13px;text-align:left">📚 Ya revisadas y aceptadas (${todas().length}) · por contratista y cuadrilla</button>`;
+   if(tit.nextSibling)cont.insertBefore(d,tit.nextSibling);else cont.appendChild(d);}catch(e){console.error('v538 botón',e);}}
+ W.v538Boton=boton;
+ if(typeof W.validarPanel==='function'){const _vp=W.validarPanel;W.validarPanel=function(){const r=_vp.apply(this,arguments);try{boton();setTimeout(boton,150);}catch(e){console.error('v538 validarPanel',e);}return r;};try{validarPanel=W.validarPanel;}catch(e){}}
+})();
 </script></body></html>
