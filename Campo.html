@@ -10759,4 +10759,108 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  try{inicioRolPaso('v579 Inicio por grupos',function(){agrupar();});}catch(e){console.error('v579 paso',e);}
  try{const _ir=inicioRol;inicioRol=window.inicioRol=function(){const r=_ir.apply(this,arguments);setTimeout(agrupar,350);return r;};}catch(e){}
 })();
+</script><script>
+/* v582 (Erix, 5-dic-2026: «hacer lo mismo con la opción del Más: revisar y ajustar»). Continúa la v578 (144) y la v579 (145).
+   (1) Lo que es de seguimiento sale del «☰ Más» y pasa al Inicio, dentro del grupo de su tema (mismo botón, misma función):
+       🏗 Activos: Gestión de activos, Inventario vial, Drenajes, Inventario SINC, Calidad del inventario, Líneas de demarcación,
+          Recorrido virtual.   📋 Plan: Tablero.   📑 Contratistas: Documentos, Mantenimiento rutinario.
+       🧰 Herramientas (cuadro nuevo): Clima ahora, Clima por trayecto y, para coordinadores e inspectores, Tareas, Perfil lineal,
+          Asistente de sitio y Bitácora de campo. Las «Otras herramientas» que el administrador tenía sueltas abajo del Inicio
+          (Tareas, Perfil, Lluvia, Asistente, Pantalla completa, Validar video, Bitácora) entran al mismo cuadro.
+       Vale para administrador, gestor, consulta, coordinadores e inspectores. El «Más» queda con lo del celular y la cuenta:
+       Mis registros, Catálogos, Carril, Configuración, Videos, Ver como contratista, claves y Cerrar sesión.
+   (2) Todas las filas del «Más» con el mismo diseño (ícono a la izquierda, título, explicación y › a la derecha):
+       Clima, Configuración, Videos y Ver como contratista salían desalineadas.
+   (3) La cuadrilla también tiene el «Más» agrupado (clima, videos, configuración y ver como contratista en un solo botón cada uno).
+   Nada se borra. El contratista no cambia (su Inicio se arma de su «Más», parte 137).
+   Apagar: window.V582_MAS_ORDENADO=false. */
+(function(){
+ if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const $i=id=>document.getElementById(id);
+ const H=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ try{if(Array.isArray(window.V556_ROLES_MAS_SIMPLE)&&!window.V556_ROLES_MAS_SIMPLE.includes('campo'))window.V556_ROLES_MAS_SIMPLE.push('campo');}catch(e){}
+ const ROLES=/administrador|gestor|consulta|coord|inspector/;
+ const CAMPO=/coord|inspector/;
+ const EXTRA={
+  activos:[['🏗','Gestión de activos','puentes, siniestros, taludes y eventos','verModulos()'],['🚸','Inventario vial','señales y elementos: lista, fotos y mapa','verInventario()'],
+   ['🚰','Drenajes','lista y mapa con filtros','verDrenajes()'],['🗺️','Inventario SINC','lo entregado a la ANI','v469SincPanel()'],
+   ['📦','Calidad del inventario','qué tan completo está','v470InvCalidadPanel()'],['〰️','Líneas de demarcación','fichas por trayecto','v471LineasPanel()'],
+   ['🎞','Recorrido virtual','el corredor PR por PR','verRecorrido()']],
+  plan:[['📊','Tablero','estado de la vía, presupuesto y ejecución','verTablero()']],
+  contratistas:[['📄','Documentos','informes, actas y programación','verDocumentos()'],['🌿','Mantenimiento rutinario','rocería y rendimiento','masCerrar();v569Panel()']],
+  herr:[['🌦','Clima ahora','¿se puede trabajar ya?','masCerrar();climaAhora()'],['☔','Clima por trayecto','lluvia reciente y pronóstico',"masCerrar();irVista('campo',0)"],
+   ['📋','Tareas','inspecciones programadas','masCerrar();verTareas()',1],['📈','Perfil lineal','los 7 parámetros por trayecto','masCerrar();verPerfil()',1],
+   ['🧭','Asistente de sitio','qué revisar donde está','asistenteRefrescar(true)',1],['📓','Bitácora de campo','lo ocurrido hoy en el frente','bitacoraAbrir()',1]]};
+ const GR={plan:{ico:'📋',t:'Plan',bg:'#6a1b9a',f:['sugLista','rvgLista','acLista','revPlanAbrir','c73AjLista']},
+  contratistas:{ico:'📑',t:'Contratistas',bg:'#2e7d32',f:['validarPanel','bitRevLista','ctrAvance']},
+  activos:{ico:'🏗',t:'Activos',bg:'#5d4037',f:['infraAbrir','v449Puentes','invGrupos','rfLista']},
+  herr:{ico:'🧰',t:'Herramientas',bg:'#455a64',f:[]}};
+ function on(){return window.V582_MAS_ORDENADO!==false&&window.V579_GRUPOS!==false;}
+ function rol(){try{const n=localStorage.getItem('pms_usuario')||'';const u=usuariosDet().find(x=>x.nombre==n);return String((u&&u.rol)||'').toLowerCase();}catch(e){return '';}}
+ function contratista(){try{return (typeof vcActiva=='function'&&vcActiva())||(typeof window.v560ConInicio=='function'&&window.v560ConInicio());}catch(e){return false;}}
+ function limpio(oc){return String(oc||'').replace(/masCerrar\(\)\s*;?/g,'').replace(/\s+/g,'').trim();}
+ function nombre(oc){const m=limpio(oc).match(/^([A-Za-z0-9_$]+)\(/);return m?m[1]:'';}
+ function existe(oc){const f=nombre(oc);return !!f&&typeof window[f]=='function';}
+ /* lo que va al Inicio de este rol (la misma lista sirve para sacarlo del «Más») */
+ function paraRol(r){const L=[];if(!ROLES.test(r))return L;
+   for(const k in EXTRA)EXTRA[k].forEach(x=>{if(x[4]&&!CAMPO.test(r))return;if(existe(x[3]))L.push([k].concat(x));});return L;}
+ window.V582_EN_INICIO=function(){return on()&&!contratista()?paraRol(rol()).map(x=>limpio(x[4])):[];};
+ function tile(x){return `<div onclick="${H(x[3])}" style="position:relative;background:#fff;color:#222;border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.15);min-height:104px"><div style="font-size:34px;line-height:1.1">${x[0]}</div><div style="font-size:14px;font-weight:bold;margin-top:4px">${H(x[1])}</div><div style="font-size:11px;opacity:.8">${H(x[2])}</div></div>`;}
+ function oculto(oc){return `<i hidden data-v579k="1" data-v582="1" onclick="${H(oc)}"></i>`;}
+ function rejilla(v){return [...v.querySelectorAll('div')].find(d=>/grid-template-columns/.test(d.getAttribute('style')||'')&&[...d.children].some(c=>c.hasAttribute('onclick')));}
+ function titulo(c){const b=[...c.querySelectorAll('div')].find(d=>/font-weight:bold/.test(d.getAttribute('style')||''));return b?b.textContent.trim():'';}
+ function cabeza(k,subs,n,extra){const g=GR[k];return `<div data-v579g="${k}" onclick="v579Grupo('${k}')" style="position:relative;background:${g.bg};color:#fff;border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.15);min-height:104px"><div style="font-size:34px;line-height:1.1">${g.ico}</div><div style="font-size:14px;font-weight:bold;margin-top:4px">${H(g.t)}</div><div data-v582s="1" style="font-size:11px;opacity:.85">${H(subs.slice(0,4).join(' · '))}${subs.length>4?' …':''}</div>${n?`<span style="position:absolute;top:8px;right:8px;background:#d32f2f;color:#fff;border-radius:12px;min-width:24px;height:24px;line-height:24px;font-size:13px;font-weight:bold;padding:0 6px">${n}</span>`:''}${extra}</div>`;}
+ /* las «Otras herramientas» sueltas (parte 144) pasan al cuadro 🧰 */
+ function sueltas(v){const m=v.querySelector('#v578mas');if(!m)return [];const L=[];
+   m.querySelectorAll('[onclick]').forEach(b=>{const t=(b.textContent||'').trim();const mm=t.match(/^(\S+)\s+(.*)$/);const oc=b.getAttribute('onclick');L.push([mm?mm[1]:'🧰',mm?mm[2]:t,SUB[nombre(oc)]||'',oc]);});m.remove();return L;}
+ const SUB={verTareas:'inspecciones programadas',verPerfil:'los 7 parámetros por trayecto',lluviaRadar:'radar de lluvia',asistenteRefrescar:'qué revisar donde está',
+  divididaToggle:'mapa a pantalla completa',vvAbrir:'revisar lo que vio la IA',bitacoraAbrir:'lo ocurrido hoy en el frente'};
+ function resumir(cab,k){try{const s=cab.querySelector('[data-v582s]')||[...cab.children].find(d=>d.tagName=='DIV'&&/font-size:11px/.test(d.getAttribute('style')||''));if(!s)return;
+   const t=document.createElement('div');t.innerHTML=window.V579G[k].html;const subs=[...t.children].map(titulo).filter(Boolean);
+   s.textContent=subs.slice(0,4).join(' · ')+(subs.length>4?' …':'');}catch(e){}}
+ function inicio(){try{
+   if(!on()||contratista())return;const r=rol();if(!ROLES.test(r))return;
+   const v=$i('masbox');if(!v||getComputedStyle(v).display=='none'||v.querySelector('#v560ini'))return;
+   const g=rejilla(v);if(!g)return;const G=window.V579G=window.V579G||{};
+   const ya=new Set();v.querySelectorAll('[onclick]').forEach(d=>ya.add(limpio(d.getAttribute('onclick'))));
+   const por={};paraRol(r).forEach(x=>{if(ya.has(limpio(x[4])))return;(por[x[0]]=por[x[0]]||[]).push(x.slice(1));});
+   const su=sueltas(v);if(su.length){por.herr=(por.herr||[]);su.forEach(x=>{if(!por.herr.some(y=>limpio(y[3])==limpio(x[3])))por.herr.push(x);});}
+   const mapa=[...g.children].find(c=>/^masCerrar\(\)\s*;?$/.test((c.getAttribute('onclick')||'').trim()));
+   try{if(mapa&&por.plan){const b=[...mapa.querySelectorAll('div')].find(d=>d.textContent.trim()=='Mapa y tablero');if(b)b.textContent='Mapa';}}catch(e){}
+   for(const k of ['activos','plan','contratistas','herr']){const items=por[k];if(!items||!items.length)continue;
+     const cab=g.querySelector(`[data-v579g="${k}"]`);
+     if(cab&&G[k]){G[k].html+=items.map(tile).join('');cab.insertAdjacentHTML('beforeend',items.map(x=>oculto(x[3])).join(''));resumir(cab,k);continue;}
+     const sueltos=[...g.children].filter(c=>c.hasAttribute('onclick')&&!c.hasAttribute('data-v579g')&&GR[k].f.includes(nombre(c.getAttribute('onclick'))));
+     if(sueltos.length+items.length<2){items.forEach(x=>{const h=tile(x);if(mapa)mapa.insertAdjacentHTML('beforebegin',h);else g.insertAdjacentHTML('beforeend',h);});continue;}
+     const subs=sueltos.map(titulo).concat(items.map(x=>x[1])).filter(Boolean);
+     const n=sueltos.reduce((s,c)=>{let t=0;c.querySelectorAll('span').forEach(x=>{if(/d32f2f/.test(x.getAttribute('style')||'')&&/^\d+$/.test((x.textContent||'').trim()))t+=+x.textContent.trim();});return s+t;},0);
+     G[k]={t:GR[k].ico+' '+GR[k].t,html:sueltos.map(c=>c.outerHTML).join('')+items.map(tile).join('')};
+     const ocs=sueltos.map(c=>oculto(c.getAttribute('onclick'))).join('')+items.map(x=>oculto(x[3])).join('');
+     const h=cabeza(k,subs,n,ocs);
+     if(sueltos.length)sueltos[0].insertAdjacentHTML('beforebegin',h);else if(k!='herr'&&mapa)mapa.insertAdjacentHTML('beforebegin',h);else g.insertAdjacentHTML('beforeend',h);
+     sueltos.forEach(c=>c.remove());}
+  }catch(e){console.error('v582 inicio',e);}}
+ try{inicioRolPaso('v582 lo del Más al Inicio',function(){inicio();});}catch(e){console.error('v582 paso',e);}
+ try{const _ir=inicioRol;inicioRol=window.inicioRol=function(){const r=_ir.apply(this,arguments);setTimeout(inicio,450);setTimeout(inicio,1600);return r;};}catch(e){}
+ /* (2) el «Más»: fuera lo que ya está en el Inicio y todas las filas con el mismo diseño */
+ const FILA='display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:9px 10px;margin:5px 0;cursor:pointer';
+ function alinear(d){try{if(d.getAttribute('data-v582a'))return;const kids=[...d.children];
+   if(kids[0]&&kids[0].tagName=='SPAN'&&/font-size:\s*2\dpx/.test(kids[0].getAttribute('style')||''))return;
+   if(kids.length<1||kids.length>2||!kids.every(c=>c.tagName=='DIV'))return;
+   let t=(kids[0].textContent||'').replace(/\s*›\s*$/,'').trim();const sub=kids[1]?(kids[1].textContent||'').trim():'';
+   const m=t.match(/^(\S+)\s+(.+)$/);let ico='',tit=t;if(m&&!/[A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/.test(m[1])){ico=m[1];tit=m[2];}
+   d.setAttribute('style',FILA+(/background:#fff3e0/.test(d.getAttribute('style')||'')?';background:#fff3e0':''));
+   d.innerHTML=`<span style="font-size:22px">${ico}</span><div style="flex:1"><b style="font-size:13px">${H(tit)}</b><div style="font-size:11px;color:#666">${H(sub)}</div></div><span style="color:#999">›</span>`;
+   d.setAttribute('data-v582a','1');}catch(e){}}
+ function mas(){try{
+   if(window.V582_MAS_ORDENADO===false||contratista())return;const v=$i('masbox');if(!v||v.querySelector('#v560ini'))return;
+   const tt=v.querySelector('b');if(!tt||!/Más/.test(tt.textContent||''))return;
+   const fuera=new Set(window.V582_EN_INICIO());
+   const filas=[...v.querySelectorAll('[onclick]')].filter(d=>d.querySelector('b,div')&&!/acCerrarSesion/.test(d.getAttribute('onclick')||''));
+   filas.forEach(d=>{const oc=d.getAttribute('onclick')||'';
+     if(fuera.size&&(fuera.has(limpio(oc))||(/v419Grupo\('clima'\)/.test(oc)&&fuera.has('climaAhora()'))))d.setAttribute('data-v578rep','1');
+     else if(d.style.display!='none')alinear(d);});
+  }catch(e){console.error('v582 más',e);}}
+ try{masFinal('v582 «Más» ordenado',mas);}catch(e){console.error('v582 masFinal',e);}
+})();
 </script></body></html>
