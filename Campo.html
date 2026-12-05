@@ -10296,4 +10296,331 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
   const p=v.querySelector('#pieautor');if(p)p.insertAdjacentHTML('beforebegin',h);else{const b=v.firstElementChild;if(b)b.insertAdjacentHTML('beforeend',h);}}
  try{masPaso('v569 mantenimiento rutinario',entrada);}catch(e){console.error('v569',e);}
 })();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+/* ============================================================================================================================
+   v575 · cl537uni1 «Simplificar la cadena de envolturas de Validar obras» (aprobada por Erix «con ajustes», 5-dic-2026).
+   Antes, al tocar «✓ Revisar / Validar / Aprobar» o «✕ Rechazar» en Validar obras, la acción pasaba por 5 capas puestas en versiones
+   distintas y cada una preguntaba por su lado (ventana de observación, cuadrito del motivo del contrato, cuadrito del rechazo, dos
+   «¿rechazo también…?», avisos de turno y de zona). Ahora: UNA sola revisión de las reglas y UNA sola ventana con lo que haga falta.
+   Ajuste de Erix: antes de unificar se documentan y prueban una por una las reglas de hoy (tests\prueba_v575_validar_una_ventana.py).
+
+   REGLAS (mismas condiciones y mismos textos que las capas de origen; se revisan en este orden):
+    R1 (v323, 68_v323): la obra existe y el usuario tiene paso en la cadena; si no: «No encuentro esa obra.»
+    R2 (v323, 68_v323): cada rol en su turno (o.est == paso del rol); si no: «Esta obra todavía espera … cada rol aprueba en su turno.»
+    R3 (v323, 68_v323): el inspector y el coordinador junior solo validan obras de su departamento (valZonaOk); si no: «Esta obra es de …»
+    R4 (v445, 91_v445 línea ~193): al pasar (no al rechazar) un transporte cuyo fresado o mezcla del mismo sitio fue rechazado: no pasa.
+    R5 (v450, 98_v450 línea ~64): al APROBAR (gestor o administrador, no contratista, no «ver como»), si el contrato el día de la obra tenía
+        advertencias (adv: RCE, acta de inicio, plazo, pólizas) se pide el MOTIVO; avisa, no bloquea; Cancelar = no se aprueba todavía.
+        El motivo va en el registro como adv_contrato / motivo_contrato (lo pone la misma capa v450 de regSistema, como hoy).
+    R6 (v537, 129_v537 línea ~52): al pasar (no al rechazar) se puede dejar OBSERVACIÓN y hasta 3 FOTOS sin devolver la obra; el registro
+        lleva con_obs (1 si hay texto o foto, 0 si no) y fotos (si hay).
+    R7 (v445, 91_v445 línea ~194): al RECHAZAR el motivo es obligatorio (lo ve el contratista; «PRUEBA» para registros de prueba). Si el
+        motivo habla de ubicación (PR, trayecto, calzada, carril, sitio, lugar, abscisa, GPS) y hay otras cajas del sitio, se ofrece
+        rechazar todo el sitio; si no, si la caja tiene transportes que la siguen, se ofrece rechazarlos también. Aviso «✕ N caja(s) rechazada(s).»
+    Base (v239, 36_v239 línea 44): regSistema('validacion',{id_obra,estado,observacion}) + pms_validadas + repintar. Se usa por medio de
+        v445Aplicar (la misma base, que ya se usaba para los rechazos y los sitios completos).
+    (119_v484 no envuelve validarObra: solo lee los botones para poner las medidas; sigue igual.)
+
+   Lo que se guarda y se envía es IDÉNTICO a hoy (mismos campos, mismo orden): las capas de regSistema (v537, v450, v245, v530…) siguen
+   activas; esta parte solo cambia CÓMO se pregunta. Las 5 capas viejas NO se borran: quedan puenteadas en W.v575CadenaVieja y vuelven
+   a usarse solas si se pone W.V575_CADENA_VIEJA=1, si W.V537_DIRECTO está puesto o si falta alguna pieza (v445Aplicar).
+   Usabilidad: botones nuevos 0; la ventana reutiliza la de v537 (mismo aspecto, «📷 Foto» con su misma cámara y tope de 3 fotos,
+   «✓ Seguir sin devolver», «Cancelar (no pasa todavía)») y el «✕ Rechazar» con el mismo texto y color de la tarjeta.
+   ============================================================================================================================ */
+ const W=window;const $$=id=>document.getElementById(id);
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const VV=()=>{try{return (typeof VERSION!=='undefined'&&VERSION)||{};}catch(e){return {};}};
+ const ANTES=W.validarObra;      /* la cadena de hoy (v537 → v450 → v445 → v323 → v239), tal cual: queda puenteada, no se borra */
+ if(typeof ANTES!=='function')return;
+ W.v575CadenaVieja=ANTES;
+ const aviso=t=>{try{avisoCorto(t);}catch(e){}};
+ const rolYo=()=>{try{return String((typeof rolActual=='function'&&rolActual())||'').toLowerCase();}catch(e){return '';}};
+ const esCt=()=>{try{return (typeof vcActiva=='function'&&vcActiva())||rolYo()=='contratista';}catch(e){return false;}};
+ const demo=()=>{try{return !!W.VER_COMO;}catch(e){return false;}};
+ const aprueba=()=>['gestor','administrador'].includes(rolYo())&&!esCt();      /* igual que v450 */
+ const fTxt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));if(!m)return String(s||'');const MM=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];return (+m[3])+'-'+MM[+m[2]-1]+'-'+m[1];};
+ /* copia exacta de v445 (famCaja, MADRE y ART no se exponen en window): qué caja sigue a cuál en el mismo sitio */
+ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+ const famCaja=a=>{const s=norm(a);if(/transporte/.test(s)){if(/fresad/.test(s))return 'tr_fresado';if(/mezcla|asfalt/.test(s))return 'tr_mezcla';return '';}
+  if(/microfres/.test(s))return '';if(/fresad/.test(s))return 'fresado';if(/parcheo|bacheo|\bmdc\b|\bmsc\b|concreto asf|mezcla/.test(s))return 'mezcla';return '';};
+ const MADRE={tr_fresado:'fresado',tr_mezcla:'mezcla'};const ART={fresado:'el fresado',mezcla:'la mezcla'};
+ const RE_UBIC=/\bpr\b|trayecto|ubicaci|calzada|carril|sitio|lugar|abscisa|gps/i;      /* v445: motivo «de ubicación» */
+
+ /* ---------------------------------------------------------------- UNA sola revisión de reglas: qué bloquea y qué hay que preguntar */
+ function reglas(id,estado){const out={bloqueo:'',o:null,pide:{}};
+  const p=typeof miPaso=='function'?miPaso():null;const o=(VV().por_validar||[]).find(x=>x.id==id)||null;out.o=o;out.p=p;
+  if(!p||!o){out.bloqueo='No encuentro esa obra.';out.regla='R1';return out;}
+  if(o.est!=p[0]){out.bloqueo='Esta obra todavía espera '+((typeof VAL_ESPERA!='undefined'&&VAL_ESPERA[o.est])||'a otro rol')+': cada rol aprueba en su turno.';out.regla='R2';return out;}
+  if(typeof valZonaOk=='function'&&!valZonaOk(o)){out.bloqueo='Esta obra es de '+zonaDe(o.t)+': la validan el inspector y el coordinador junior de ese departamento.';out.regla='R3';return out;}
+  if(estado!='rechazado'){
+   const hx=typeof W.v445Huerfano=='function'?W.v445Huerfano(o):'';
+   if(hx){out.bloqueo=`Este transporte no puede pasar: ${ART[hx]} de ese mismo sitio fue rechazad${hx=='mezcla'?'a':'o'}. El transporte sigue a su caja: recháselo.`;out.regla='R4';return out;}
+   if(estado=='aprobado'&&aprueba()&&!demo()&&typeof W.v450AdvObra=='function'){const adv=W.v450AdvObra(o);if(adv)out.pide.motivo_contrato=adv;}      /* R5 */
+   out.pide.observacion=1;out.pide.fotos=typeof W.v537Foto=='function'?3:0;      /* R6 */
+  }else{      /* R7 */
+   out.pide.motivo_rechazo=1;
+   const k=typeof W.v445SitioDe=='function'?W.v445SitioDe(o):'';const resto=k&&typeof porValidar=='function'?porValidar().filter(x=>x.id!=id&&W.v445SitioDe(x)==k):[];
+   const deps=resto.filter(x=>MADRE[famCaja(x.act)]&&MADRE[famCaja(x.act)]==famCaja(o.act));
+   out.pide.otras_cajas=resto.map(x=>x.id);out.pide.transportes=deps.map(x=>x.id);out.deps=deps;out.fam=famCaja(o.act);}
+  return out;}
+ W.v575Reglas=reglas;
+
+ /* ---------------------------------------------------------------- respuestas a los cuadritos viejos (solo los conocidos y solo mientras se manda) */
+ function conPrompt(resp,fn){const _pr=W.prompt;W.prompt=function(msg){const r=resp(String(msg||''));return r===undefined?_pr.apply(this,arguments):r;};
+  try{return fn();}finally{W.prompt=_pr;}}
+ /* lo que hoy añadía v537 al registro (con_obs y fotos), puesto por encima de las demás capas para que el orden de los campos sea el mismo */
+ function conExtra(ex,fn){const rs=W.regSistema;if(typeof rs!=='function')return fn();
+  const tmp=function(t,o){try{if(t=='validacion'&&o&&String(o.estado||'')!='rechazado')arguments[1]=Object.assign({},o,ex);}catch(e){console.error('v575 regSistema',e);}return rs.apply(this,arguments);};
+  W.regSistema=tmp;try{regSistema=tmp;}catch(e){}
+  try{return fn();}finally{W.regSistema=rs;try{regSistema=rs;}catch(e){}}}
+
+ /* ---------------------------------------------------------------- la ventana única (mismo aspecto que la de v537) */
+ function cerrar(){const v=$$('v575val');if(v)v.remove();}
+ function fotosVentana(){const c=$$('v537fotos');return c?[...c.querySelectorAll('img')].map(i=>i.getAttribute('src')||'').filter(Boolean).slice(0,3):[];}
+ function ventana(id,estado,R){cerrar();try{if(typeof W.v537Cancelar=='function')W.v537Cancelar();}catch(e){}
+  const o=R.o,P=R.pide,rech=estado=='rechazado';
+  const tit=(rech?'✕ Rechazar':'✓ '+String(estado||'Pasar'))+(o?' · '+(o.act||'')+(o.cant?' '+o.cant+' '+(o.un||''):''):'');
+  let h='';
+  if(rech){
+   h+=`<div style="font-size:12px;color:#555;margin:2px 0 8px">¿Por qué se rechaza? Lo verá el contratista. (Si es un registro de prueba, escriba solo: PRUEBA)</div>
+    <textarea id="v575mot" rows="3" placeholder="Motivo del rechazo" style="width:100%;box-sizing:border-box;border:1px solid #b0bec5;border-radius:8px;padding:8px;font-size:15px"></textarea>`;
+   if(P.otras_cajas.length)h+=`<label id="v575ubicL" style="display:none;font-size:13px;margin:6px 0"><input type="checkbox" id="v575ubic"> El motivo es de ubicación: rechazar también las otras ${P.otras_cajas.length} caja(s) de este sitio</label>`;
+   if(P.transportes.length)h+=`<label id="v575depL" style="display:block;font-size:13px;margin:6px 0"><input type="checkbox" id="v575dep"> El transporte sigue a su caja: rechazar también ${P.transportes.length===1?'el transporte':'los '+P.transportes.length+' transportes'} de ${H(ART[R.fam]||'esta caja')} (${H(R.deps.map(x=>x.act).join(', '))})</label>`;
+   h+=`<button type="button" id="v575ok" style="width:100%;margin-top:6px;border:0;border-radius:8px;padding:12px;background:#b71c1c;color:#fff;font-size:15px;font-weight:bold">✕ Rechazar</button>`;
+  }else{
+   if(P.motivo_contrato)h+=`<div style="margin:4px 0 8px;padding:8px 10px;border-radius:8px;background:#fff3e0;border-left:5px solid #ef6c00;font-size:12px"><b style="color:#e65100">⚠ Contrato ${H(o.contrato)}: obra del ${H(fTxt(String(o.fecha||'').slice(0,10)))}.</b><br>Ese día al contrato le faltaba: ${H(P.motivo_contrato)}.<br>El sistema AVISA, no bloquea: puede aprobar igual. Escriba el motivo (queda en la Auditoría; p. ej. «la póliza ya llegó, falta anotarla en la ficha»).
+     <input id="v575adv" maxlength="300" placeholder="Motivo (si no escribe nada, queda «sin motivo»)" style="width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #ef6c00;border-radius:8px;padding:8px;font-size:14px"></div>`;
+   h+=`<div style="font-size:12px;color:#555;margin:2px 0 8px">Si vio algo (por ejemplo, un parche con imperfecciones), déjelo escrito o con foto: la obra sigue al siguiente paso <b>sin devolverla</b> y la nota queda en la obra para el seguimiento. Si no hay nada que anotar, toque «Seguir».</div>
+    <textarea id="v575txt" rows="3" maxlength="300" placeholder="Observación (opcional)" style="width:100%;box-sizing:border-box;border:1px solid #b0bec5;border-radius:8px;padding:8px;font-size:15px"></textarea>
+    <div id="v537fotos" style="margin:6px 0"></div>
+    <div style="display:flex;gap:8px;margin-top:6px">${P.fotos?`<button type="button" onclick="v537Foto()" style="flex:1;border:0;border-radius:8px;padding:12px;background:#004A61;color:#fff;font-size:15px">📷 Foto</button>`:''}
+     <button type="button" id="v575ok" style="flex:2;border:0;border-radius:8px;padding:12px;background:#2e7d32;color:#fff;font-size:15px;font-weight:bold">✓ Seguir sin devolver</button></div>`;
+  }
+  document.body.insertAdjacentHTML('beforeend',`<div id="v575val" data-id="${H(id)}" style="position:fixed;inset:0;z-index:2950;background:rgba(0,0,0,.55);display:flex;align-items:flex-end">
+   <div style="background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:14px 14px 0 0;padding:14px 14px 18px;box-sizing:border-box;max-height:92vh;overflow:auto">
+    <div style="font-size:16px;font-weight:bold;color:#004A61">${H(tit)}</div>${h}
+    <button type="button" id="v575no" style="width:100%;margin-top:8px;border:0;border-radius:8px;padding:10px;background:#eceff1;font-size:14px">Cancelar (no pasa todavía)</button></div></div>`);
+  /* la foto arrastrada (computador) entra por el mismo botón, como en toda la app (v559) */
+  try{const bf=document.querySelector('#v575val button[onclick^="v537Foto("]');if(bf&&typeof W.v559Soltar=='function'&&typeof W.v559ABoton=='function')W.v559Soltar(bf,x=>{if(x&&x.files)W.v559ABoton(bf,x.files);});}catch(e){}
+  if(rech){const t=$$('v575mot'),lu=$$('v575ubicL'),ld=$$('v575depL');
+   const ver=()=>{const u=!!lu&&RE_UBIC.test(t.value);if(lu)lu.style.display=u?'block':'none';if(ld)ld.style.display=(u&&$$('v575ubic').checked)?'none':'block';};
+   t.oninput=ver;if(lu)$$('v575ubic').onchange=ver;}
+  $$('v575no').onclick=function(){cerrar();try{if(typeof W.v537Cancelar=='function')W.v537Cancelar();}catch(e){}if(P.motivo_contrato)aviso('No se aprobó: queda esperando en su paso.');};
+  $$('v575ok').onclick=function(){
+   if(rech){const m=String(($$('v575mot')||{}).value||'');if(!m.trim()){alert('Escriba por qué se rechaza (lo verá el contratista).');return;}
+    let ids=[id];const ub=$$('v575ubic'),dp=$$('v575dep');
+    if(ub&&RE_UBIC.test(m)&&ub.checked)ids=ids.concat(P.otras_cajas);
+    else if(dp&&dp.checked)ids=ids.concat(P.transportes);
+    cerrar();const r=W.v445Aplicar(ids,'rechazado',m);aviso(`✕ ${r.n} caja(s) rechazada(s).`);return;}
+   const txt=String(($$('v575txt')||{}).value||'').trim();const f=fotosVentana();const mot=P.motivo_contrato?String(($$('v575adv')||{}).value||''):null;
+   cerrar();try{if(typeof W.v537Cancelar=='function')W.v537Cancelar();}catch(e){}
+   const ex={con_obs:(txt||f.length)?1:0};if(f.length)ex.fotos=f.slice(0,3);
+   const resp=msg=>(mot!==null&&/^⚠ Contrato /.test(msg))?mot:undefined;
+   conPrompt(resp,()=>{
+    if(mot!==null&&typeof W.v450PedirMotivo=='function')W.v450PedirMotivo([o]);      /* deja el motivo donde lo busca v450 al mandar */
+    conExtra(ex,()=>W.v445Aplicar([id],estado,txt));});};
+  try{const t=$$(rech?'v575mot':'v575txt');if(t)t.focus();}catch(e){}}
+
+ /* ---------------------------------------------------------------- la nueva validarObra */
+ W.validarObra=function(id,estado){
+  if(W.V575_CADENA_VIEJA||W.V537_DIRECTO||typeof W.v445Aplicar!=='function')return ANTES.apply(this,arguments);
+  let R;try{R=reglas(id,estado);}catch(e){console.error('v575 reglas',e);return ANTES.apply(this,arguments);}
+  if(R.bloqueo){alert(R.bloqueo);return;}
+  try{ventana(id,estado,R);}catch(e){console.error('v575 ventana',e);cerrar();return ANTES.apply(this,arguments);}};
+ try{validarObra=W.validarObra;}catch(e){}
+})();
+</script><script>
+/* v575 · mmx91vy7ast1p (Michael Guevara, inspector; aprobó Erix el 5-dic-2026 con ajustes):
+   «cuando el contratista no haya creado la bitácora del día, que el inspector o el coordinador la puedan crear (comentarios, fotos, todos
+   los datos); le llega al contratista, que ve lo escrito y puede agregar comentarios o fotos; queda la evidencia de si comentó o no;
+   después sigue el guardado común». Ajustes de Erix: estado claro «creada por inspector/coordinador, pendiente de contratista» y el
+   contratista NO crea otra del mismo día: complementa esa.
+   Sin botones nuevos para crear: es el MISMO formulario «📓 Bitácora» (parte 22, v226) con una casilla «Crearla a nombre del contratista»
+   que solo ve el inspector o el coordinador. La bitácora viaja como siempre (registro «bitacora») con creada_por y creada_rol; el PC
+   (bitacora.py v575) solo la acepta así si quien la mandó tiene rol de gestión.
+   Del lado del contratista:
+     · aviso en su Inicio (v562BitAviso) y en el botón 📓 (número), y arriba del formulario de bitácora de ese día;
+     · «📝 Agregar mis comentarios o fotos» en la tarjeta de esa bitácora («📚 Las que ya envié»): mismo aspecto y misma caja de fotos que
+       «📝 Agregar observación o hallazgo» del inspector (v520); viaja como «bitacora_nota» clase «complemento» (camino de v520);
+     · si de todos modos toca «💾 Guardar la bitácora» para ese contrato y ese día, no se crea otra: lo que escribió (texto, clima,
+       personal, horario, equipos y fotos) se agrega como SU complemento a la del inspector.
+   Estado que ven todos: «pendiente de contratista», «complementada por contratista» o «sin comentarios del contratista» (lo calcula el PC:
+   pasado el plazo o ya validada). Comentarios solo con barra-asterisco (lección v556). */
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;if(typeof W.bitacoraAbrir!=='function'||typeof W.bitacoraGuardar!=='function')return;
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const $i=id=>document.getElementById(id);
+ const yo=()=>localStorage.getItem('pms_usuario')||'';
+ const ROLES_G=['inspector','coordinador_junior','coordinador junior','coordinador','gestor','administrador','supervisor'];
+ const EC_PEND='pendiente de contratista',EC_COMP='complementada por contratista';
+ function rol(){try{return String((typeof rolActual=='function'?rolActual():'')||'').toLowerCase();}catch(e){return '';}}
+ function vc(){try{return typeof vcActiva=='function'&&vcActiva();}catch(e){return false;}}
+ function esGestion(){return !vc()&&ROLES_G.includes(rol());}
+ function hoy(){return (typeof _hoyLocal=='function')?_hoyLocal():new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);}
+ function ls(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return {};}}
+ function regs(){try{return registros()||[];}catch(e){return [];}}
+ /* la marca puede venir del PC (crol/cp) o del registro todavía en el celular (creada_rol/creada_por) */
+ function marca(b){if(!b)return null;if(b.crol)return {por:b.cp||b.usuario||'',rol:b.crol};
+  const r=regs().find(x=>x&&x.tipo=='bitacora'&&String(x.id)==String(b.id));return (r&&r.creada_rol)?{por:r.creada_por||r.usuario||'',rol:r.creada_rol}:null;}
+ function delDia(ctr,f){let L=[];try{L=(typeof W.v471BitacorasDe=='function'?W.v471BitacorasDe(ctr):[])||[];}catch(e){}
+  return L.filter(b=>String(b.fecha||'').slice(0,10)==f&&(!ctr||String(b.contrato||'')==String(ctr)));}
+ function delInspector(ctr,f){return delDia(ctr,f).filter(b=>marca(b));}
+ function compLocal(id){return (ls('pms_bnota_loc')[id]||[]).some(n=>n&&n.c=='complemento');}
+ function estado(b){const m=marca(b);if(!m)return '';if(compLocal(b.id))return EC_COMP+' (por enviar)';return b.ec||EC_PEND;}
+ function contratoActual(){try{const c=(typeof vcContrato=='function'&&vcContrato())||null;return (c&&c.contrato)||localStorage.getItem('pms_contrato')||'';}catch(e){return localStorage.getItem('pms_contrato')||'';}}
+ /* bitácoras creadas por el inspector o el coordinador que esperan al contratista (las de su contrato, últimos días) */
+ function pendientes(){if(esGestion())return [];let L=[];try{L=(typeof W.v471BitacorasDe=='function'?W.v471BitacorasDe(contratoActual()||undefined):[])||[];}catch(e){}
+  return L.filter(b=>marca(b)&&estado(b)==EC_PEND);}
+ W.v575BitPendientes=pendientes;W.v575BitEstado=estado;W.v575BitMarca=marca;
+ const COLE={[EC_PEND]:'#e65100',[EC_COMP]:'#2e7d32','sin comentarios del contratista':'#6d4c41'};
+ function sello(b){const m=marca(b);if(!m)return '';const e=estado(b);
+  return `<div class="v575sello" style="margin-top:4px;background:#fff8e1;border-left:3px solid ${COLE[e.replace(' (por enviar)','')]||'#e65100'};border-radius:6px;padding:5px 8px;font-size:12px">👷‍♂️ <b>Creada por ${H(m.por)} (${H(m.rol)})</b> porque el contratista no la había creado · <b style="color:${COLE[e.replace(' (por enviar)','')]||'#e65100'}">${H(e)}</b></div>`;}
+
+ /* ------------------------------------------------ (1) inspector o coordinador: la casilla en el formulario de siempre */
+ let NOM=null;
+ function casilla(){const ctr=($i('bctr')||{}).value||'',f=($i('bfecha')||{}).value||hoy();const w=$i('v575nomw');if(!w)return;
+  const ya=delDia(ctr,f);const cb=$i('v575nom');const z=$i('v575nomv');
+  if(!ctr){cb.checked=false;cb.disabled=true;z.textContent='Elija el contrato para crearla a nombre de su contratista.';return;}
+  cb.disabled=false;
+  if(ya.length){const mi=ya.filter(b=>marca(b));cb.checked=false;
+   z.innerHTML=mi.length?`Ya la creó ${H(marca(mi[0]).por)} para ese día (${H(estado(mi[0]))}).`:`El contratista ya tiene ${ya.length==1?'una bitácora':ya.length+' bitácoras'} de ese día: mejor agréguele una observación (📚 Las que ya envié).`;}
+  else{if(!w.dataset.tocada)cb.checked=true;z.textContent='No hay bitácora del contratista de ese día.';}}
+ W.v575Casilla=casilla;
+ const _ab=W.bitacoraAbrir;
+ W.bitacoraAbrir=function(){const r=_ab.apply(this,arguments);
+  try{const caja=(typeof masCaja=='function'&&masCaja())||document;
+   if(esGestion()&&$i('bctr')&&!$i('v575nomw')){const fila=$i('bctr').parentElement&&$i('bctr').parentElement.parentElement;
+    const h=`<label id="v575nomw" style="display:block;background:#fff8e1;border:1px solid #f9a825;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="v575nom" onchange="this.parentElement.dataset.tocada='1'"> <b>Crearla a nombre del contratista</b> (no la ha creado). Queda «creada por ${H(yo())} (${H(rol())}), pendiente de contratista»: al contratista le llega, agrega sus comentarios o fotos y no crea otra de ese día.<div id="v575nomv" style="font-size:12px;color:#8A3B00;margin-top:3px"></div></label>`;
+    if(fila)fila.insertAdjacentHTML('afterend',h);
+    const bf=$i('bfecha');if(bf)bf.addEventListener('change',casilla);casilla();}
+   if(!esGestion()){const ctr=($i('bctr')||{}).value||'',f=($i('bfecha')||{}).value||hoy();aviso(ctr,f);
+    const bf=$i('bfecha');if(bf&&!bf.dataset.v575){bf.dataset.v575='1';bf.addEventListener('change',()=>aviso(($i('bctr')||{}).value||'',bf.value));}}
+  }catch(e){console.error('v575 bitácora abrir',e);}
+  return r;};
+ try{bitacoraAbrir=W.bitacoraAbrir;}catch(e){}
+
+ /* ------------------------------------------------ (2) contratista: aviso arriba del formulario de ese día */
+ function aviso(ctr,f){try{const v=$i('v575pend');if(v)v.remove();const L=delInspector(ctr,f);if(!L.length)return;const b=L[0],m=marca(b);
+   const caja=(typeof masCaja=='function'&&masCaja())||null;if(!caja)return;
+   const h=`<div id="v575pend" style="background:#FFF3E0;border:1.5px solid #EF6C00;color:#8A3B00;border-radius:10px;padding:9px 10px;margin:4px 0 8px;font-size:13px">📓 <b>La bitácora del ${H(f)}${ctr?' ('+H(ctr)+')':''} ya la creó ${H(m.por)} (${H(m.rol)})</b> · ${H(estado(b))}.<br>No cree otra: revise lo que escribió y agregue sus comentarios o fotos.<div style="white-space:pre-wrap;color:#333;font-size:12px;margin-top:4px;max-height:90px;overflow:auto;background:#fff;border-radius:6px;padding:5px">${H(String(b.texto||'').slice(0,600))}</div><div onclick="v471MisBitacoras(${H(JSON.stringify(ctr||''))})" style="margin-top:6px;text-decoration:underline;cursor:pointer;color:#004A61">Verla completa y agregar mis comentarios o fotos ›</div><div style="font-size:11px;color:#5B6F77;margin-top:3px">Si escribe abajo y toca «Guardar», se agrega como su complemento a esa bitácora (no se crea otra).</div></div>`;
+   const t=caja.querySelector('#v471bmis')||caja.firstElementChild;if(t)t.insertAdjacentHTML('afterend',h);else caja.insertAdjacentHTML('afterbegin',h);}catch(e){console.error('v575 aviso',e);}}
+
+ /* ------------------------------------------------ guardar: marca (inspector) o complemento (contratista) */
+ function fotosDe(inp,max,cb){const fs=[...((inp&&inp.files)||[])].slice(0,max);const out=[];if(!fs.length){cb(out);return;}let n=0;
+  fs.forEach(f=>{const fin=d=>{if(d)out.push(d);if(++n==fs.length)cb(out);};
+   try{if(typeof W.c73CargarFoto=='function'){W.c73CargarFoto(f,d=>fin(d));return;}}catch(e){}
+   const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');const s=Math.min(1,1280/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);fin(c.toDataURL('image/jpeg',0.8));}catch(e){fin(null);}};im.onerror=()=>fin(null);im.src=rd.result;};rd.onerror=()=>fin(null);rd.readAsDataURL(f);});}
+ function guardarComp(id,texto,fotos){const nid='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  regSistema('bitacora_nota',{id_bitacora:id,clase:'complemento',texto:String(texto||'').trim().slice(0,2000),fotos:fotos.slice(0,3),id_nota:nid,origen:'complemento del contratista (v575)'});
+  try{const L=ls('pms_bnota_loc');(L[id]=L[id]||[]).push({id:nid,f:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16).replace('T',' '),u:yo(),rol:rol()||'contratista',c:'complemento',t:String(texto||'').trim(),fotos:fotos.slice(0,3),_loc:1});
+   localStorage.setItem('pms_bnota_loc',JSON.stringify(L));}catch(e){console.error('v575 local',e);}
+  pintarBoton();}
+ W.v575GuardarComp=guardarComp;
+ const _bg=W.bitacoraGuardar;
+ W.bitacoraGuardar=function(){
+  try{const v=id=>$i(id)?String($i(id).value||'').trim():'';const ctr=v('bctr'),f=v('bfecha')||hoy();
+   if(esGestion()&&$i('v575nom')&&$i('v575nom').checked&&ctr){
+    if(v('busr')&&v('busr')!==yo()&&$i('busr')){const o=[...$i('busr').options].find(x=>x.value==yo());if(o)$i('busr').value=yo();}
+    NOM={por:yo(),rol:rol(),ctr:ctr,txt:v('btxt'),t:Date.now()};}
+   else NOM=null;
+   if(!esGestion()&&v('btxt')){const L=delInspector(ctr,f);
+    if(L.length){const b=L[0],m=marca(b);
+     if(!confirm(`La bitácora del ${f}${ctr?' para '+ctr:''} ya la creó ${m.por} (${m.rol}).\n\nNo se crea otra: lo que escribió (texto, clima, personal, horario, equipos y fotos) se agrega como SU complemento a esa bitácora.\n\n«Aceptar» = agregarlo · «Cancelar» = seguir editando`))return;
+     const datos=[['Clima',v('bclima')],['Personal',v('bpers')],['Oficios',v('bofi')],['Horario',v('bhoras')],['Equipos',v('bequi')]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ');
+     const txt=v('btxt')+(datos?'\n'+datos:'');
+     try{if(typeof bitacoraVozParar=='function')bitacoraVozParar();}catch(e){}
+     fotosDe($i('bfoto'),3,fo=>{guardarComp(b.id,txt,fo);try{masCerrar();}catch(e){}alert('Agregado como su complemento a la bitácora que creó '+m.por+'. Se envía con «📝 Campo: por enviar» (o sola cuando haya señal).');});
+     return;}}
+  }catch(e){console.error('v575 guardar',e);}
+  return _bg.apply(this,arguments);};
+ try{bitacoraGuardar=W.bitacoraGuardar;}catch(e){}
+ if(typeof W.setRegistros=='function'){const _sr=W.setRegistros;W.setRegistros=function(r){
+   try{if(NOM&&Array.isArray(r)&&Date.now()-NOM.t<120000){for(let i=r.length-1;i>=0;i--){const x=r[i];
+      if(x&&x.tipo=='bitacora'&&!x.creada_rol&&String(x.contrato||'')==NOM.ctr&&String(x.observacion||'').trim()==NOM.txt){
+       x.creada_por=NOM.por;x.creada_rol=NOM.rol;x.usuario=NOM.por;x.correo=localStorage.getItem('pms_correo')||'';x.a_nombre_de=x.contratista||'';NOM=null;break;}}}}catch(e){console.error('v575 marca',e);}
+   return _sr.apply(this,arguments);};try{setRegistros=W.setRegistros;}catch(e){}}
+
+ /* ------------------------------------------------ (3) en las tarjetas: el sello y «Agregar mis comentarios o fotos» */
+ W.v575CompForm=function(id,btn){try{const box=btn.parentElement;W._v520Fotos=W._v520Fotos||{};W._v520Fotos[id]=[];
+   box.innerHTML=`<div class="v520form" style="background:#fff8e1;border-radius:8px;padding:8px;margin-top:6px"><textarea id="v575ct_${H(id)}" rows="3" maxlength="2000" style="width:100%;font-size:14px" placeholder="Sus comentarios a esta bitácora (lo que hizo, lo que no está de acuerdo, lo que falta). Queda unido a ella, con su nombre y la hora."></textarea>
+    <label style="display:inline-block;margin-top:4px;border:1px solid #6a1b9a;color:#6a1b9a;border-radius:7px;padding:6px 9px;font-size:12px;cursor:pointer">📷 Fotos (hasta 3)<input id="v520f_${H(id)}" type="file" accept="image/*" multiple style="display:none" onchange="v520Fotos('${H(id)}',this)"></label><span id="v520fv_${H(id)}" style="font-size:12px;color:#555;margin-left:6px"></span>
+    <div style="display:flex;gap:6px;margin-top:6px"><button type="button" onclick="v575CompGuardar('${H(id)}')" style="flex:1;border:0;border-radius:8px;padding:10px;background:#6a1b9a;color:#fff;font-weight:bold;font-size:13px">Guardar en la bitácora</button><button type="button" onclick="v520Repintar&&v520Repintar()" style="flex:1;border:0;border-radius:8px;padding:10px;background:#eceff1;font-size:13px">Cancelar</button></div></div>`;
+   try{if(typeof W.v559Soltar=='function')W.v559Soltar(box,o=>{const i=$i('v520f_'+id);if(o&&o.files&&i&&typeof W.v559ABoton=='function')W.v559ABoton(i,o.files);});}catch(e){}}catch(e){console.error('v575 form',e);}};
+ W.v575CompGuardar=function(id){const t=($i('v575ct_'+id)||{}).value||'';const fo=((W._v520Fotos||{})[id]||[]).slice(0,3);
+  if(!t.trim()&&!fo.length){alert('Escriba su comentario o agregue una foto.');return;}
+  guardarComp(id,t,fo);if(W._v520Fotos)W._v520Fotos[id]=[];alert('Guardado en la bitácora. Se envía con «📝 Campo: por enviar» (o sola cuando haya señal).');
+  try{if(typeof W.v520Repintar=='function')W.v520Repintar();}catch(e){}};
+ function tarjetas(pares){try{let L=[];try{L=(typeof W.v471BitacorasDe=='function'?W.v471BitacorasDe():[])||[];}catch(e){}
+   let L2=[];try{L2=(typeof bitacorasRev=='function'?bitacorasRev():[])||[];}catch(e){}
+   pares.forEach(([card,id])=>{if(!card||!id||card.querySelector('.v575sello'))return;
+    const b=L.find(x=>String(x.id)==id)||L2.find(x=>String(x.id)==id)||{id:id};const s=sello(b);if(!s)return;
+    card.insertAdjacentHTML('beforeend',s);
+    if(!esGestion()&&estado(b)==EC_PEND)card.insertAdjacentHTML('beforeend',`<div class="v520nb"><button type="button" class="v575add" onclick="v575CompForm('${H(id)}',this)" style="margin-top:6px;width:100%;border:1px solid #6a1b9a;border-radius:8px;padding:9px;background:#f3e5f5;color:#4a148c;font-weight:bold;font-size:13px">📝 Agregar mis comentarios o fotos</button></div>`);});}catch(e){console.error('v575 tarjetas',e);}}
+ if(typeof W.v471MisBitacoras=='function'){const _mb=W.v471MisBitacoras;W.v471MisBitacoras=function(){const r=_mb.apply(this,arguments);
+   tarjetas([...document.querySelectorAll('#masbox [data-bid]')].map(c=>[c,c.getAttribute('data-bid')]));return r;};
+  try{v471MisBitacoras=W.v471MisBitacoras;}catch(e){}}
+ if(typeof W.bitRevLista=='function'){const _bl=W.bitRevLista;W.bitRevLista=function(){const r=_bl.apply(this,arguments);
+   tarjetas([...document.querySelectorAll('#masbox [id^="bt_"]')].map(z=>[z.parentElement,z.id.slice(3)]));return r;};try{bitRevLista=W.bitRevLista;}catch(e){}}
+
+ /* ------------------------------------------------ (4) el aviso al contratista: Inicio (v562) y número en el botón 📓 */
+ {const _av=W.v562BitAviso;W.v562BitAviso=function(){let h='';
+   try{const P=pendientes();if(P.length){const b=P[0],m=marca(b);
+     h=`<div data-v560t="1" onclick="v471MisBitacoras(${H(JSON.stringify(b.contrato||''))})" style="background:#FFF3E0;border:1.5px solid #EF6C00;color:#8A3B00;border-radius:12px;padding:10px 11px;margin:0 0 9px;cursor:pointer;font-size:13.5px"><b>📓 ${H(m.por)} (${H(m.rol)}) creó la bitácora del ${H(b.fecha)}${P.length>1?' y '+(P.length-1)+' más':''}</b><br>Pendiente de usted: revise lo que escribió y agregue sus comentarios o fotos ›</div>`;}}catch(e){console.error('v575 aviso inicio',e);}
+   let o='';try{o=_av?(_av.apply(this,arguments)||''):'';}catch(e){}
+   return h+o;};}
+ function pintarBoton(){try{const b=$i('bbit');if(!b)return;const n=pendientes().length;let s=b.querySelector('.v575n');
+   if(!n){if(s)s.remove();return;}if(!s){b.insertAdjacentHTML('beforeend',' <span class="v575n" style="background:#d32f2f;color:#fff;border-radius:9px;padding:0 6px;font-size:11px"></span>');s=b.querySelector('.v575n');}
+   s.textContent=String(n);b.title='bitácora de campo · '+n+' creada(s) por el inspector esperando sus comentarios';}catch(e){}}
+ try{if(typeof vcAplicarPaso=='function')vcAplicarPaso('v575 bitácora creada por el inspector',pintarBoton,'despues');}catch(e){}
+ setTimeout(pintarBoton,1500);
+})();
+</script><script>
+/* v575 · mmx95qd01sh9l (Michael Guevara, inspector; aprobó Erix el 5-dic-2026): «el contratista se atrasa cargando sus intervenciones
+   (sobre todo parcheo): que el inspector y el coordinador puedan cargar lo que falta».
+   UNA POR UNA: sin pantalla nueva ni botón nuevo. Es el MISMO formulario de registrar obra de la ficha (parte 02, guardarCampo), con el
+   contrato que ya se escoge ahí; el inspector o el coordinador ve debajo del contrato la casilla «Cargue atrasado del contratista».
+   Marcada: pide el contrato, y cada registro de obra o atención que se guarde queda con cargada_por, cargada_rol, a_nombre_de y la marca
+   «[cargada por X (rol) a nombre del contratista Y · cargue atrasado]» al comienzo de la observación (así llega a RegistroCampo.csv por
+   el camino de siempre y se valida igual: inspector → coordinador → gestor). La fecha es la del trabajo (se escribe en «Fecha»).
+   VARIAS A LA VEZ: plantilla Excel por la bandeja única del PC (Cargar archivos, tipo «obras_contratista», cargue_obras_contratista.py).
+   Comentarios solo con barra-asterisco (lección v556). */
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const W=window;if(typeof W.campoHtml!=='function'||typeof W.guardarCampo!=='function')return;
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const $i=id=>document.getElementById(id);
+ const yo=()=>localStorage.getItem('pms_usuario')||'';
+ const ROLES_G=['inspector','coordinador_junior','coordinador junior','coordinador','gestor','administrador','supervisor'];
+ function rol(){try{return String((typeof rolActual=='function'?rolActual():'')||'').toLowerCase();}catch(e){return '';}}
+ function vc(){try{return typeof vcActiva=='function'&&vcActiva();}catch(e){return false;}}
+ function esGestion(){return !vc()&&ROLES_G.includes(rol());}
+ W.v575AtrasadoPuede=esGestion;
+ const CASILLA=()=>`<label id="v575atw" style="display:block;background:#fff8e1;border:1px solid #f9a825;border-radius:8px;padding:6px 8px;margin:5px 0;font-size:12px;cursor:pointer"><input type="checkbox" id="v575at" onchange="v575AtCambio()"> <b>Cargue atrasado del contratista</b>: lo registro yo a nombre del contratista de este contrato (no lo cargó a tiempo). Queda «cargada por ${H(yo())} (${H(rol())}) a nombre del contratista» y se valida como siempre.<div id="v575atv" style="display:none;color:#8A3B00;margin-top:3px">Escriba en «Fecha» el día en que se hizo el trabajo. Las fotos pueden ser de la galería (las que mandó el contratista).</div></label>`;
+ const _ch=W.campoHtml;
+ W.campoHtml=function(cod){let h=_ch.apply(this,arguments);
+  try{if(esGestion()&&h.indexOf('id="v575atw"')<0)h=h.replace(/(<select id="ccontrato"[^>]*>[\s\S]*?<\/select>)/,(m)=>m+CASILLA());}catch(e){console.error('v575 casilla',e);}
+  return h;};
+ try{campoHtml=W.campoHtml;}catch(e){}
+ W.v575AtCambio=function(){const c=$i('v575at'),v=$i('v575atv');if(v)v.style.display=c&&c.checked?'block':'none';};
+ let ATR=null;
+ const _gc=W.guardarCampo;
+ W.guardarCampo=function(cod){
+  try{const c=$i('v575at');ATR=null;
+   if(c&&c.checked&&esGestion()){const t=($i('ctipo')||{}).value||'';
+    if(t!='obra'&&t!='atencion'){alert('El cargue atrasado del contratista es para obras o atención de daños.');return;}
+    const ctr=($i('ccontrato')||{}).value||'';if(!ctr){alert('Escoja el contrato: la obra queda a nombre de su contratista.');return;}
+    const k=(typeof contratosLista=='function'?contratosLista():[]).find(x=>x.contrato==ctr)||{};
+    const contr=k.contratista||($i('ccontr')||{}).value||'';
+    ATR={por:yo(),rol:rol(),ctr:ctr,contr:contr,t:Date.now()};}}catch(e){console.error('v575 atrasado',e);}
+  return _gc.apply(this,arguments);};
+ try{guardarCampo=W.guardarCampo;}catch(e){}
+ if(typeof W.setRegistros=='function'){const _sr=W.setRegistros;W.setRegistros=function(r){
+   try{if(ATR&&Array.isArray(r)&&Date.now()-ATR.t<180000){let n=0;
+     r.forEach(x=>{if(!x||(x.tipo!='obra'&&x.tipo!='atencion')||x.cargada_por)return;const tr=Date.parse(x.registrado||'');if(!(tr>=ATR.t-2000))return;
+      const marca=`[cargada por ${ATR.por} (${ATR.rol}) a nombre del contratista ${ATR.contr||ATR.ctr} · cargue atrasado]`;
+      x.cargada_por=ATR.por;x.cargada_rol=ATR.rol;x.a_nombre_de=ATR.contr||ATR.ctr;x.contrato=x.contrato||ATR.ctr;x.contratista=x.contratista||ATR.contr;
+      x.observacion=(marca+' '+String(x.observacion||'')).trim();n++;});
+     if(n)ATR=null;}}catch(e){console.error('v575 marca obra',e);}
+   return _sr.apply(this,arguments);};try{setRegistros=W.setRegistros;}catch(e){}}
+})();
 </script></body></html>
