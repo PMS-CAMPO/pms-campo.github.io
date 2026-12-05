@@ -10863,4 +10863,169 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
   }catch(e){console.error('v582 más',e);}}
  try{masFinal('v582 «Más» ordenado',mas);}catch(e){console.error('v582 masFinal',e);}
 })();
+</script><script>
+/* v583 (Erix, 5-dic-2026, con 4 capturas: «revisar qué tan útiles son las opciones después de las actualizaciones, reestructurar para
+   que quede más organizado, eliminar lo que se repite, estructurar los filtros y mejorar el mapa para que los retornos e intersecciones no
+   se vean así»). Continúa la v578/v579/v582 (partes 144-146). Nada se borra: se ordena y se esconde lo repetido.
+   (1) Retornos e intersecciones a escala del mapa: lejos (zoom 11 o menos) no se dibujan; a media distancia (12-14) son puntos pequeños
+       de su color; de cerca (15 o más) el ícono de siempre (⟲ morado retorno, ✳ verde intersección) con su número de registros.
+       Antes los 57 íconos de 24 px tapaban la vía entre Briceño y Zipaquirá aun viendo todo el corredor.
+   (2) Panel de filtros en orden: cada filtro con su nombre encima y en dos columnas (Escenario | Año, Actividad, Estado | Trayecto,
+       Ir a PR); el resumen de costos en letra más pequeña. La lista «Ver» queda en tres grupos (Plan · Estado del pavimento · Clima y
+       campo). Drenajes, Señales e inventario e Inventario SINC salen de «Ver» para quien ya los tiene en 🏗 Activos del Inicio (cada uno
+       con su «🗺 Ver en el mapa»); si se abren desde allá, el panel muestra «Capa: … · ✕ volver al plan».
+   (3) «☰ Más»: «🔑 Claves de las cuadrillas» y «🔑 Pedidos de clave nueva» eran dos filas para lo mismo (el panel de claves ya trae los
+       pedidos arriba): queda una sola fila «🔑 Claves y pedidos de clave» con el número de pedidos.
+   (4) Ficha de la sección: título legible («PR 10+300 · Trayecto 12») con el código en gris; el círculo dice
+       «✓» cuando cumple los 7 umbrales (antes un «0» que no se entendía) o el número de umbrales que fallan; «📤 Compartir» con texto;
+       la barra de abajo también con el nombre legible.
+   Apagar: window.V583_FILTROS_MAPA=false (todo) · V583_INT_ZOOM=false (solo retornos) · V583_VER_GRUPOS=false (solo lista Ver). */
+(function(){
+ if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ if(window.V583_FILTROS_MAPA===false)return;
+ const $i=id=>document.getElementById(id);
+ const H=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const ROLES=/administrador|gestor|consulta|coord|inspector/;
+ function rol(){try{const n=localStorage.getItem('pms_usuario')||'';const u=usuariosDet().find(x=>x.nombre==n);return String((u&&u.rol)||'').toLowerCase();}catch(e){return '';}}
+ function contratista(){try{return (typeof vcActiva=='function'&&vcActiva())||(typeof window.v560ConInicio=='function'&&window.v560ConInicio());}catch(e){return false;}}
+
+ /* ---------------- (1) retornos e intersecciones a escala ---------------- */
+ function zoom(){try{return map.getZoom();}catch(e){return 16;}}
+ function nivel(){const z=zoom();return z<=11?0:(z<=14?1:2);}
+ let ultNivel=null,quitadaPorMi=false;
+ try{
+  const _ic=window.intIcono;
+  if(typeof _ic=='function'){
+   window.intIcono=intIcono=function(d){
+     if(window.V583_INT_ZOOM===false||nivel()==2)return _ic.apply(this,arguments);
+     const ret=/retorno/i.test(d.Tipo||'');let n=0;try{n=intRegistros(d.Id).length;}catch(e){}
+     return L.divIcon({className:'',iconSize:[14,14],iconAnchor:[7,7],html:`<div style="width:10px;height:10px;border-radius:6px;background:${ret?'#6a1b9a':'#00838f'};border:2px solid #fff;box-shadow:0 0 2px #000"></div>`+(n?'<div style="position:absolute;top:-4px;right:-4px;width:7px;height:7px;border-radius:4px;background:#f9a825;border:1px solid #fff"></div>':'')});};
+  }
+ }catch(e){console.error('v583 icono',e);}
+ function escala(){try{
+   if(window.V583_INT_ZOOM===false||typeof capaInt=='undefined'||!window.map)return;
+   const nv=nivel();
+   if(nv==0){if(map.hasLayer(capaInt)){map.removeLayer(capaInt);quitadaPorMi=true;}}
+   else if(quitadaPorMi&&!map.hasLayer(capaInt)){capaInt.addTo(map);quitadaPorMi=false;}
+   if(nv!==ultNivel){ultNivel=nv;if(nv>0&&typeof intCapa=='function')intCapa();}
+  }catch(e){console.error('v583 escala',e);}}
+ window.v583Escala=escala;
+ function engancharMapa(){try{if(!window.map||map._v583)return;map._v583=1;map.on('zoomend',escala);escala();}catch(e){}}
+ try{const _icapa=window.intCapa;if(typeof _icapa=='function'){window.intCapa=intCapa=function(){const r=_icapa.apply(this,arguments);try{ultNivel=nivel();if(ultNivel==0&&map.hasLayer(capaInt)){map.removeLayer(capaInt);quitadaPorMi=true;}}catch(e){}return r;};}}catch(e){}
+
+ /* ---------------- (2) panel de filtros ordenado ---------------- */
+ const CSS=`
+ #pbody .f583{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:11px;color:#455a64;font-weight:bold}
+ #pbody .f583 select,#pbody .f583 input{width:100%!important;box-sizing:border-box;margin:0!important;font-size:13px;font-weight:normal;color:#222;min-height:30px}
+ #pbody .f583top{display:block;margin:4px 0 2px}
+ #pbody .g583{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:3px 0}
+ #pbody .g583 .ancho{grid-column:1 / -1}
+ #pbody span#ctl_int:not([style*="none"]),#pbody span#ctl_var:not([style*="none"]),#pbody span#ctl_dren:not([style*="none"]),#pbody span#ctl_inv:not([style*="none"]){display:grid!important;grid-template-columns:1fr 1fr;gap:4px 8px;margin:3px 0}
+ #pbody span#ctl_int .ancho{grid-column:1 / -1}
+ #pbody span#rsesc:not([style*="none"]){display:block}
+ #pbody .ir583{display:flex;gap:4px}#pbody .ir583 input{flex:1}#pbody .ir583 button{flex:none;min-height:30px}
+ #pbody #kpi{font-size:12px;line-height:1.35;margin-top:6px}
+ #chip583{display:none;margin:4px 0;background:#e3f2fd;color:#0d47a1;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:bold}
+ #chip583 span{cursor:pointer;color:#c62828;margin-left:6px;text-decoration:underline}`;
+ function estilo(){if($i('css583'))return;const s=document.createElement('style');s.id='css583';s.textContent=CSS;document.head.appendChild(s);}
+ function etiqueta(sel,txt,ancho){if(!sel||sel.closest('.f583'))return null;const l=document.createElement('label');l.className='f583'+(ancho?' ancho':'');
+   const t=document.createElement('span');t.textContent=txt;l.appendChild(t);sel.parentNode.insertBefore(l,sel);l.appendChild(sel);return l;}
+ function sinTexto(cont,palabras){try{[...cont.childNodes].forEach(n=>{if(n.nodeType==3&&palabras.test(n.textContent.trim()||'x')===true)n.remove();else if(n.nodeType==3&&!n.textContent.trim())n.remove();});}catch(e){}}
+ function ordenarPanel(){try{
+   const pb=$i('pbody');if(!pb||pb.getAttribute('data-v583'))return;const v=$i('vista');if(!v)return;
+   estilo();
+   /* «Ver» con su nombre encima */
+   [...pb.childNodes].forEach(n=>{if(n.nodeType==3&&/^\s*Ver:\s*$/.test(n.textContent))n.remove();});
+   const lv=etiqueta(v,'Qué ver en el mapa');if(lv)lv.classList.add('f583top');
+   const chip=document.createElement('div');chip.id='chip583';if(lv)lv.after(chip);
+   /* escenario, año, actividad, estado */
+   const ci=$i('ctl_int');if(ci){sinTexto(ci,/^(Escenario|Año|Actividad|Estado)$/);if($i('rsesc'))sinTexto($i('rsesc'),/^Escenario$/);
+     etiqueta($i('esc'),'Escenario');etiqueta($i('anio'),'Año');etiqueta($i('act'),'Actividad',true);etiqueta($i('est'),'Estado');}
+   const cd=$i('ctl_dren');if(cd){sinTexto(cd,/^(Elemento|Estado)$/);etiqueta($i('dren_el'),'Elemento');etiqueta($i('dren_est'),'Estado');}
+   const cn=$i('ctl_inv');if(cn){sinTexto(cn,/^(Mostrar|Estado)$/);etiqueta($i('inv_q'),'Mostrar');etiqueta($i('inv_est'),'Estado');}
+   const cv=$i('ctl_var');if(cv){sinTexto(cv,/^Variable$/);etiqueta($i('var'),'Variable');}
+   /* trayecto + ir a PR en una fila */
+   const tr=$i('tray'),bu=$i('buscar');
+   if(tr&&bu){[...pb.childNodes].forEach(n=>{if(n.nodeType==3&&/^\s*Trayecto\s*$/.test(n.textContent))n.remove();});
+     const g=document.createElement('div');g.className='g583';tr.parentNode.insertBefore(g,tr);
+     const lt=document.createElement('label');lt.className='f583';lt.innerHTML='<span>Trayecto</span>';lt.appendChild(tr);g.appendChild(lt);
+     const span=bu.parentNode;const btn=span.querySelector('button');
+     const li=document.createElement('label');li.className='f583';li.innerHTML='<span>Ir a PR o código</span>';const fila=document.createElement('div');fila.className='ir583';
+     fila.appendChild(bu);if(btn)fila.appendChild(btn);li.appendChild(fila);g.appendChild(li);
+     if(span&&span!==pb&&span.tagName=='SPAN'&&!span.querySelector('input,button,select'))span.remove();
+     bu.placeholder='47+750';
+     if(ci)ci.parentNode.insertBefore(g,ci.nextSibling&&ci.nextSibling.id=='ctl_var'?ci.nextSibling.nextSibling:ci.nextSibling);}
+   pb.setAttribute('data-v583','1');
+   verGrupos();chipCapa();
+  }catch(e){console.error('v583 panel',e);}}
+ /* lista «Ver» en grupos; capas de activos fuera de la lista para quien las tiene en el Inicio */
+ const GRUPOS=[['💰 Plan',['int','cambio']],['🛣 Estado del pavimento',['cond','ie','det','riesgo','estr']],['🌦 Clima y campo',['clima','campo']]];
+ const CAPAS={dren:'🚰 Drenajes',inv:'🚸 Señales e inventario vial',sinc:'🗺️ Inventario SINC'};
+ function capasEnInicio(){return window.V583_VER_GRUPOS!==false&&!contratista()&&ROLES.test(rol());}
+ let armando=false;
+ function verGrupos(){try{
+   if(window.V583_VER_GRUPOS===false||armando)return;const v=$i('vista');if(!v)return;armando=true;
+   const val=v.value;
+   if(!v.querySelector('optgroup[data-v583]')){
+     GRUPOS.forEach(([t,vals])=>{const og=document.createElement('optgroup');og.label=t;og.setAttribute('data-v583','1');
+       vals.forEach(x=>{const o=[...v.options].find(o=>o.value==x);if(o)og.appendChild(o);});if(og.children.length)v.appendChild(og);});
+     const resto=document.createElement('optgroup');resto.label='🏗 Activos';resto.setAttribute('data-v583','r');v.appendChild(resto);}
+   const resto=v.querySelector('optgroup[data-v583="r"]');
+   [...v.children].filter(o=>o.tagName=='OPTION').forEach(o=>resto.appendChild(o));
+   const esconder=capasEnInicio();
+   [...resto.children].forEach(o=>{const h=esconder&&!!CAPAS[o.value];o.hidden=h;});
+   v.querySelectorAll('optgroup').forEach(og=>{og.hidden=[...og.children].every(o=>o.hidden);});
+   if(v.value!==val)v.value=val;
+  }catch(e){console.error('v583 ver',e);}finally{armando=false;}}
+ function chipCapa(){try{const c=$i('chip583'),v=$i('vista');if(!c||!v)return;
+   const k=v.value;if(capasEnInicio()&&CAPAS[k]){c.innerHTML=`Capa: ${H(CAPAS[k])} <span onclick="v583VolverPlan()">✕ volver al plan</span>`;c.style.display='block';}
+   else c.style.display='none';}catch(e){}}
+ window.v583VolverPlan=function(){try{const v=$i('vista');v.value='int';if(typeof llenarVars=='function')llenarVars();dibujar();chipCapa();}catch(e){console.error(e);}};
+ try{const _d=dibujar;dibujar=window.dibujar=function(){const r=_d.apply(this,arguments);try{chipCapa();}catch(e){}return r;};}catch(e){}
+ function vigilarVer(){try{const v=$i('vista');if(!v||v._v583)return;v._v583=1;
+   if(window.MutationObserver)new MutationObserver(()=>{if(!armando)setTimeout(verGrupos,0);}).observe(v,{childList:true});
+   v.addEventListener('change',chipCapa);['focus','pointerdown'].forEach(ev=>v.addEventListener(ev,verGrupos));}catch(e){}}
+
+ /* arreglo: «🗺 Ver en el mapa» de Drenajes/Inventario (irVista) llamaba togglePanel, que fallaba si no existe #pmin (el botón ahora es
+    #ptog) y cortaba el acercamiento al mapa. */
+ try{const _tp=togglePanel;togglePanel=window.togglePanel=function(){try{_tp.apply(this,arguments);}catch(e){}
+   try{const b=$i('pbody'),t=$i('ptog');if(b&&t)t.textContent=(b.style.display=='none'?'▼':'▲')+' filtros';}catch(e){}};}catch(e){}
+
+ /* ---------------- (3) «Más»: una sola fila de claves ---------------- */
+ function mas(){try{
+   if(window.V583_FILTROS_MAPA===false||contratista())return;const v=$i('masbox');if(!v)return;
+   const tt=v.querySelector('b');if(!tt||!/Más/.test(tt.textContent||''))return;
+   const cl=[...v.querySelectorAll('[onclick]')].find(d=>/v457Panel\(\)/.test(d.getAttribute('onclick')||''));
+   const pe=[...v.querySelectorAll('[onclick]')].find(d=>/v539Panel\(\)/.test(d.getAttribute('onclick')||''));
+   if(!cl||!pe)return;
+   const m=(pe.textContent||'').match(/\((\d+)\)/);const n=m?+m[1]:0;
+   pe.style.display='none';pe.setAttribute('data-v578rep','1');
+   const b=cl.querySelector('b');if(b)b.textContent='Claves y pedidos de clave'+(n?` (${n})`:'');
+   const s=b&&b.nextElementSibling;if(s)s.textContent=(n?n+' pedido(s) de «Olvidé mi clave» · ':'')+'claves de cuadrillas: dar código o reiniciar';
+   if(n)cl.style.background='#fff3e0';
+  }catch(e){console.error('v583 más',e);}}
+ try{masFinal('v583 claves en una fila',mas);}catch(e){}
+
+ /* ---------------- (4) ficha con nombre legible ---------------- */
+ function pr(m){m=Math.round(+m||0);return Math.floor(m/1000)+'+'+String(m%1000).padStart(3,'0');}
+ function legible(cod){const f=(window.FICHA||{})[cod];const m=/^(\d+)-([^-]+)-([^-]+)-Pr\s*(\d+)/.exec(cod||'');
+   if(!m)return cod;return `PR ${pr(m[4])} · Trayecto ${m[1]} · ${m[2]} · ${String(m[3]).toLowerCase()}`;}
+ window.v583Legible=legible;
+ function barra(){try{const b=$i('fbar');if(!b)return;const t=b.textContent||'';const m=t.match(/(\d+-[^-\s]+-[^-\s]+-Pr \d+)/);if(!m)return;
+   const nt=t.replace(m[1],legible(m[1]));if(nt!==t)b.textContent=nt;}catch(e){}}
+ function cabecera(cod){try{const box=$i('ficha');if(!box)return;const h3=box.querySelector('h3');
+   if(h3&&h3.textContent.trim()==cod&&!h3.getAttribute('data-v583')){h3.setAttribute('data-v583','1');const mm=/^(\d+)-[^-]+-[^-]+-Pr\s*(\d+)/.exec(cod);h3.innerHTML=`${H(mm?'PR '+pr(mm[2])+' · Trayecto '+mm[1]:cod)}<div style="font-size:10px;color:#999;font-weight:normal">${H(cod)}</div>`;}
+   const sh=[...box.querySelectorAll('button')].find(x=>/compartirFicha/.test(x.getAttribute('onclick')||''));if(sh&&sh.textContent.trim()=='📤')sh.textContent='📤 Compartir';
+   const c=[...box.querySelectorAll('div')].find(d=>/width:46px;height:46px;border-radius:23px/.test(d.getAttribute('style')||''));
+   if(c&&!c.getAttribute('data-v583')){c.setAttribute('data-v583','1');const t=c.textContent.trim();
+     if(t==='0'){c.textContent='✓';c.title='cumple los 7 umbrales';}
+     else if(/^\d+$/.test(t)){c.innerHTML=`<div style="text-align:center;line-height:1">${t}<div style="font-size:8px;font-weight:normal">fallan</div></div>`;c.title=t+' de 7 umbrales fallan';}}
+  }catch(e){console.error('v583 ficha',e);}}
+ try{const _fi=window.fichaInterna;if(typeof _fi=='function'){window.fichaInterna=fichaInterna=function(cod){const r=_fi.apply(this,arguments);try{cabecera(cod);barra();}catch(e){}return r;};}}catch(e){}
+ function vigilarBarra(){try{const b=$i('fbar');if(!b||b._v583||!window.MutationObserver)return;b._v583=1;new MutationObserver(()=>{barra();}).observe(b,{childList:true,characterData:true,subtree:true});barra();}catch(e){}}
+
+ function todo(){ordenarPanel();verGrupos();vigilarVer();vigilarBarra();engancharMapa();chipCapa();}
+ try{const _i=initDatos;initDatos=window.initDatos=function(){const r=_i.apply(this,arguments);setTimeout(todo,1200);setTimeout(todo,5000);return r;};}catch(e){}
+ [800,3000,9000].forEach(t=>setTimeout(todo,t));
+})();
 </script></body></html>
