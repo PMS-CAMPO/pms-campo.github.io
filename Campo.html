@@ -9211,11 +9211,13 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    let D=[];try{D=invDatos().todos;}catch(e){}const c={};
    els.forEach(e=>{const d=D.find(x=>x.Id==e);let n='';try{n=d?String(invTitulo(d)||'').trim():'';}catch(_){}n=n||'elemento del inventario';c[n.toLowerCase()]=(c[n.toLowerCase()]||0)+1;});
    return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([n,k])=>k+' × '+n).join(', ');}
- function queRevisar(t){const el=elementos(t);const tp=String(t.tipo||'');let base='';for(const [re,txt] of QUE)if(re.test(tp)){base=txt;break;}
+ function queRevisar(t){if(t.que)return String(t.que);      /* v574 (cl536uni1): lo trae el PC (regla única en textos.py); si falta, se deduce como antes */
+   const el=elementos(t);const tp=String(t.tipo||'');let base='';for(const [re,txt] of QUE)if(re.test(tp)){base=txt;break;}
    if(el)return (base?base.split(':')[0].replace(/\s*\(.*\)$/,'')+': ':'')+el;
    return base||tp;}
  function largoPR(t){const a=prN(t.pri_),b=prN(t.prf);return (a!=null&&b!=null&&b!=a)?Math.abs(b-a)/1000:null;}
- function cuanto(t){const L=largoPR(t);const km=parseFloat(String(t.km||'').replace(',','.'));const tr=(t.tr||[]).filter(x=>x&&x.length==2);const els=(t.els||[]).filter(Boolean);
+ function cuanto(t){if(t.cuanto)return H(t.cuanto);      /* v574 (cl536uni1): lo trae el PC */
+   const L=largoPR(t);const km=parseFloat(String(t.km||'').replace(',','.'));const tr=(t.tr||[]).filter(x=>x&&x.length==2);const els=(t.els||[]).filter(Boolean);
    if(t.ref)return 'Un solo punto: el sitio de la reparación.';
    if(tr.length){const s=tr.reduce((a,x)=>a+Math.abs(x[1]-x[0]),0)/1000;
      return `Recorra solo ${tr.length} tramo${tr.length>1?'s':''} corto${tr.length>1?'s':''} que suma${tr.length>1?'n':''} ${kmTxt(s)} km`+(L&&L>s+0.05?` (no todo de PR a PR, que son ${kmTxt(L)} km)`:'')+'.';}
