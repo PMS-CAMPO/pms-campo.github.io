@@ -9830,12 +9830,14 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  const NO_CUADRO=/acCerrarSesion|vcSalir|mjNovPanel|verNovedades|^\s*masCerrar\(\)\s*;?\s*$/;
  const BARRA_FUERA=['binicio','bgps','breg','bleg','bmas','bregobra','b78ini'];
  function visible(e){try{return e&&e.style.display!='none'&&getComputedStyle(e).display!='none';}catch(x){return false;}}
+ /* v578: ¿se vería el botón si la barra no estuviera corta? (los cuadros del Inicio salen de ahí) */
+ function vis0(b){if(!b)return false;if(!b.classList.contains('v578fuera'))return visible(b);b.classList.remove('v578fuera');const r=visible(b);b.classList.add('v578fuera');return r;}
  function clave(oc){return String(oc||'').replace(/masCerrar\(\)\s*;?/g,'').replace(/\s+/g,'');}
  function cuadros(){
   const L=[],vistos=new Set();
   const add=(ico,t,s,oc,n)=>{const k=clave(oc);const kt=String(t).trim().toLowerCase();if(!k||vistos.has(k)||vistos.has('t:'+kt))return;vistos.add(k);vistos.add('t:'+kt);L.push({ico,t,s,oc,n});};
   /* 1. botones de su barra de arriba */
-  try{[...document.querySelectorAll('.gps .fila>button')].forEach(b=>{if(BARRA_FUERA.includes(b.id)||!visible(b))return;const oc=b.getAttribute('onclick')||'';if(!oc||NO_CUADRO.test(oc))return;
+  try{[...document.querySelectorAll('.gps .fila>button')].forEach(b=>{if(BARRA_FUERA.includes(b.id)||!vis0(b))return;const oc=b.getAttribute('onclick')||'';if(!oc||NO_CUADRO.test(oc))return;
     const tx=(b.innerText||b.textContent||'').trim();const m=tx.match(/^(\S+)\s+(.*)$/);add(m?m[1]:'•',m?m[2]:tx,'',oc.indexOf('masCerrar')<0?'masCerrar();'+oc:oc,0);});}catch(e){}
   /* 2. lo que hay en su «☰ Más» (se arma como siempre, así respeta permisos y lo que otras partes ocultan) */
   try{verMas();const v=$i('masbox');if(v){[...v.querySelectorAll('[onclick]')].forEach(d=>{if(!visible(d))return;const oc=d.getAttribute('onclick')||'';if(NO_CUADRO.test(oc))return;
@@ -9857,7 +9859,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
   const L=cuadros();let c={};try{c=(typeof vcContrato=='function'&&vcContrato())||{};}catch(e){}
   const nom=localStorage.getItem('pms_usuario')||'';
   const alertas=(function(){try{return (window.v562BitAviso&&window.v562BitAviso())||'';}catch(e){return '';}})();
-  let envio='';try{const br=$i('breg');if(br&&visible(br))envio=`<div data-v560t="1" onclick="masCerrar();${H(br.getAttribute('onclick')||'')}" style="font-size:12px;color:#004A61;margin:0 0 8px;cursor:pointer">${H(br.innerText||'')}</div>`;}catch(e){}
+  let envio='';try{const br=$i('breg');if(br&&vis0(br))envio=`<div data-v560t="1" onclick="masCerrar();${H(br.getAttribute('onclick')||'')}" style="font-size:12px;color:#004A61;margin:0 0 8px;cursor:pointer">${H(br.innerText||'')}</div>`;}catch(e){}
   const t=x=>`<div data-v560t="1" onclick="${H(x.oc)}" style="position:relative;background:#fff;color:#004A61;border-radius:14px;padding:14px 8px;cursor:pointer;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.15);min-height:96px"><div style="font-size:30px;line-height:1.1">${H(x.ico)}</div><div style="font-size:14px;font-weight:bold;margin-top:4px">${H(x.t)}</div>${x.s?`<div style="font-size:10.5px;color:#666;margin-top:2px;line-height:1.25">${H(x.s.length>60?x.s.slice(0,58)+'…':x.s)}</div>`:''}${x.n?`<span style="position:absolute;top:7px;right:8px;background:#d32f2f;color:#fff;border-radius:12px;padding:1px 8px;font-weight:bold;font-size:13px">${x.n}</span>`:''}</div>`;
   masPanel('🏠 Inicio · '+H(c.contratista||localStorage.getItem('pms_contratista')||'Contratista'),
    `<div id="v560ini"><div data-v560="inicio" style="font-size:13px;color:#333;margin:2px 0 8px"><b>${H(c.contrato||contratoActual())}</b><br><span style="color:#555">Hola, ${H(nom)}.</span></div>${alertas}${envio}
@@ -9874,6 +9876,15 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function boton(){try{if(!conInicio()||esConsulta())return;let b=$i('binicio');if(!b&&typeof inicioBoton=='function'){inicioBoton();b=$i('binicio');}if(b){b.style.display='';if(!/Inicio/.test(b.textContent))b.textContent='🏠 Inicio';}}catch(e){}}
  try{const _ib=inicioBoton;inicioBoton=function(){const r=_ib.apply(this,arguments);boton();return r;};}catch(e){}
  setInterval(boton,2500);
+ /* v578 (Erix 5-dic-2026: «está saliendo otra vez duplicado en varios botones, por ejemplo clima sale ahí y en inicio, y bitácora igual;
+    se debe tener todo en el mismo inicio y ya no más»): el contratista con Inicio de cuadros deja en su barra solo 🏠 Inicio,
+    📍 Mi ubicación y 🎨 Convenciones (del mapa). Los demás botones se esconden con una clase (no se borran) y siguen saliendo como
+    cuadros del Inicio, que los lee de la barra. Apagar: window.V578_BARRA_CORTA=false. */
+ const BARRA_QUEDA=['binicio','bgps','bleg'];
+ const cssB=document.createElement('style');cssB.textContent='.gps .fila>button.v578fuera{display:none!important}';document.head.appendChild(cssB);
+ function barraCorta(){try{const on=window.V578_BARRA_CORTA!==false&&conInicio()&&!esConsulta();
+   [...document.querySelectorAll('.gps .fila>button')].forEach(b=>{const f=on&&!BARRA_QUEDA.includes(b.id);if(b.classList.contains('v578fuera')!==f)b.classList.toggle('v578fuera',f);});}catch(e){}}
+ barraCorta();setInterval(barraCorta,1500);
  /* al entrar, el contratista ve su inicio una vez (no el administrador que mira la vista contratista) */
  let abierto=false,intentos=0;
  const alEntrar=setInterval(function(){intentos++;if(abierto||intentos>40){clearInterval(alEntrar);return;}
@@ -9907,6 +9918,8 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
 
  const css=document.createElement('style');css.textContent=[
   'body.v562on #ficha{visibility:hidden!important} body.v562on #inst316{display:none!important}',
+  /* v578: el aviso corto («Contrato sin habilitar») tapaba el botón de abajo: en el registro sale en la mitad de la pantalla */
+  'body.v562on #avisocorto{bottom:auto!important;top:50%!important}',
   '#v562w{position:fixed;inset:0;z-index:2950;background:#F3F6F7;display:flex;flex-direction:column;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#14262D}',
   '#v562w .h{background:#004A61;color:#fff;padding:12px 14px 12px;padding-top:calc(12px + env(safe-area-inset-top,0px))}',
   '#v562w .b{flex:1;overflow:auto;padding:12px 14px 16px}',
@@ -10054,11 +10067,13 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
     <button class="lnk" data-a="misreg">Ver mis registros</button></div>
    </div><div class="f"><button class="ok" data-a="otra" style="background:#004A61">＋ Otra actividad en este mismo tramo</button><button class="sec" data-a="inicio">Volver al inicio</button></div>`;}
 
- function pintar(){const w=caja();const f=[null,paso1,paso2,paso3,paso4][W.paso];w.innerHTML=f();document.body.classList.add('v562on');
+ /* v578: con la franja «Así ve la app…» (ver como otro usuario) arriba, el registro baja para que se vea su ✕ */
+ function franja(){try{const w=$i('v562w'),fo=$i('vcotro');if(!w)return;const t=fo&&visible(fo)?fo.offsetHeight+'px':'';if(w.style.top!==t)w.style.top=t;}catch(e){}}
+ function pintar(){const w=caja();const f=[null,paso1,paso2,paso3,paso4][W.paso];w.innerHTML=f();document.body.classList.add('v562on');franja();
    if(W.paso==1&&W.donde)abrirDonde();
    if(W.paso==4){try{window.v562BitPaso4&&window.v562BitPaso4(W.antes);}catch(e){console.error('v562 bitácora',e);}}
    clearInterval(W.t);W.t=setInterval(refrescar,700);}
- function refrescar(){if(!$i('v562w')){clearInterval(W.t);return;}
+ function refrescar(){if(!$i('v562w')){clearInterval(W.t);return;}franja();
    if(W.guardando){const m=($i('cmsg')||{}).textContent||'';if(/guardad/i.test(m)){W.guardando=false;W.paso=4;pintar();return;}}
    if(W.paso<4){const f=$i('ficha');if(!f||getComputedStyle(f).display=='none'){cerrar(false);return;}}
    if(W.paso==2||W.paso==3){const c=$i('v562frc'),k=$i('c133calc');if(c&&k&&c.innerHTML!==k.innerHTML)c.innerHTML=k.innerHTML;}
@@ -10090,7 +10105,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    if(a=='gal'){const i=$i('cfoto');if(i)i.click();return;}
    if(a=='voz'){const b=$i('bvoz');if(b)b.click();return;}
    if(a=='guardar'){if(fresOn()&&!fresDatos().ok){if(!$i('v562fr'))pintar();setTimeout(fresAviso,80);return;}W.resumen=resumen();W.tramo=tramoTxt();const g=[...document.querySelectorAll('#ficha button')].find(b=>b.textContent.trim()=='Guardar');
-     if(!g){alert('No encontré el botón Guardar: use «Ver formulario completo».');return;}try{W.antes=new Set(registros().map(r=>r&&r.id));}catch(e){W.antes=null;}W.guardando=true;g.click();setTimeout(refrescar,300);return;}
+     if(!g){alert('No se pudo guardar desde aquí: cierre con ✕ y vuelva a abrir «Registrar obra».');return;}try{W.antes=new Set(registros().map(r=>r&&r.id));}catch(e){W.antes=null;}W.guardando=true;g.click();setTimeout(refrescar,300);return;}
    if(a=='otra'){const c=W.cod;cerrar(false);if(c){ficha(c,true);W.saltar1=true;}return;}
    if(a=='inicio'){cerrar(true);try{window.v560Inicio();}catch(e){}return;}
    if(a=='misreg'){cerrar(true);try{misRegistros();}catch(e){}return;}
@@ -10099,8 +10114,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    if(!activo()||sessionStorage.getItem('v562_clasico')=='1')return;const f=$i('ficha');if(!f||!visible(f)||!$i('cobra')||!$i('cact'))return;
    const tp=$i('ctipo');if(tp&&tp.value&&!/obra/i.test(tp.value)&&tp.options&&[...tp.options].some(o=>/obra/i.test(o.value))){poner('ctipo',[...tp.options].find(o=>/obra/i.test(o.value)).value);}
    if($i('v562w'))cerrar(false);W.cod=cod;W.resumen=null;W.guardando=false;W.donde=false;W.paso=W.saltar1?2:1;W.saltar1=false;pintar();
-   const w=$i('v562w');if(w){const p=document.createElement('div');p.style.cssText='text-align:center;padding:0 14px 8px;background:#F3F6F7';
-     p.innerHTML='<button class="lnk" data-a="clasico">Ver el formulario completo de antes</button>';w.appendChild(p);}
+   /* v578 (Erix 5-dic-2026): se quitó el enlace al formulario completo de antes; el registro de 3 pasos es el único camino del contratista */
   }catch(e){console.error('v562 abrir',e);cerrar(false);}}
  window.v562Abrir=abrir;
  try{const _f=ficha;ficha=function(cod){const r=_f.apply(this,arguments);try{let k=0;const t=setInterval(()=>{k++;if($i('v562w')||k>15){clearInterval(t);return;}abrir(cod);},120);}catch(e){}return r;};}catch(e){console.error('v562 ficha',e);}
@@ -10640,5 +10654,61 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
       x.observacion=(marca+' '+String(x.observacion||'')).trim();n++;});
      if(n)ATR=null;}}catch(e){console.error('v575 marca obra',e);}
    return _sr.apply(this,arguments);};try{setRegistros=W.setRegistros;}catch(e){}}
+})();
+</script><script>
+/* v578 (Erix, 5-dic-2026: «está saliendo la información otra vez duplicada en varios botones… se debe tener todo en el mismo Inicio
+   y ya no más»; «esta revisión hay que hacerla para todos los usuarios»). Regla común para TODOS los roles:
+   (1) Lo que ya está en el Inicio de la persona no se repite en su barra de abajo ni en su «☰ Más». La barra conserva siempre
+       🏠 Inicio, 📍 Mi ubicación, 📝 Campo por enviar, 🎨 Convenciones y ☰ Más. Nada se borra: se esconde con una clase y sigue en el Inicio.
+       Lo que hay en el Inicio se anota cada vez que se abre (y queda guardado por usuario), así la barra sale corta desde que entra.
+       El contratista con Inicio de cuadros tiene su propia barra corta (parte 137) y su Inicio se arma del «Más»: aquí no se toca.
+   (2) Con la franja «Así ve la app…» (ver como otro usuario) arriba, las ventanas y la ficha bajan para que se vean su título y su ✕.
+   (3) El aviso corto (p. ej. «Contrato sin habilitar») sale arriba y no encima de los botones de abajo.
+   Apagar: window.V578_SIN_REPETIDOS=false. */
+(function(){
+ if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const $i=id=>document.getElementById(id);
+ const FIJOS=['binicio','bgps','breg','bleg','bmas','b78ini'];
+ const yo=()=>localStorage.getItem('pms_usuario')||'';
+ const KEY=()=>'pms_v578_ini_'+yo();
+ function fn(oc){const m=String(oc||'').replace(/masCerrar\(\)\s*;?/g,'').match(/[A-Za-z0-9_$.]+\(/g);return m?m.filter(x=>!/^(event|this|masCerrar)\(/.test(x)).join(''):'';}
+ function vis(e){try{return !!e&&getComputedStyle(e).display!='none';}catch(x){return false;}}
+ function cuadrosPropios(){try{return typeof window.v560ConInicio=='function'&&window.v560ConInicio();}catch(e){return false;}}
+ function on(){return window.V578_SIN_REPETIDOS!==false&&!cuadrosPropios();}
+ let INI=null;
+ function leer(){if(INI)return INI;try{INI=new Set(JSON.parse(localStorage.getItem(KEY())||'[]'));}catch(e){INI=new Set();}return INI;}
+ const css=document.createElement('style');css.textContent=[
+  '.gps .fila>button.v578rep{display:none!important}',
+  '#masbox [data-v578rep]{display:none!important}',
+  'body.v578franja #masbox{top:var(--v578f,0px)!important}',
+  'body.v578franja #ficha{padding-top:calc(var(--v578f,0px) + 12px)!important}',
+  '#avisocorto{bottom:auto!important;top:calc(var(--v578f,0px) + env(safe-area-inset-top,0px) + 70px)!important}'
+ ].join('\n');document.head.appendChild(css);
+ /* (1b) Erix 5-dic 10:13 a. m. («Sí»): los botones de la barra que no estaban en el Inicio pasan a él, en «Otras herramientas»,
+    y salen de la barra. Mismo botón, misma función: el cuadro solo cierra el Inicio y llama lo mismo que el botón. */
+ function vis0(b){if(!b.classList.contains('v578rep'))return vis(b);b.classList.remove('v578rep');const r=vis(b);b.classList.add('v578rep');return r;}
+ function herramientas(){try{if(!on())return;const v=$i('masbox');if(!v||!vis(v)||v.querySelector('#v578mas')||v.querySelector('#v560ini'))return;
+   const caja=v.firstElementChild;if(!caja)return;const ya=new Set();v.querySelectorAll('[onclick]').forEach(d=>{const k=fn(d.getAttribute('onclick'));if(k)ya.add(k);});
+   const H=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+   const L=[];document.querySelectorAll('.gps .fila>button').forEach(b=>{if(FIJOS.includes(b.id)||!vis0(b))return;const oc=b.getAttribute('onclick')||'';const k=fn(oc);if(!k||ya.has(k))return;ya.add(k);
+     const t=(b.innerText||b.textContent||'').trim();L.push(`<div data-v578h="1" onclick="masCerrar();${H(oc.replace(/^\s*masCerrar\(\)\s*;?/,''))}" style="background:#fff;color:#004A61;border-radius:10px;padding:11px 8px;cursor:pointer;text-align:center;font-weight:bold;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,.12)">${H(t)}</div>`);});
+   if(!L.length)return;caja.insertAdjacentHTML('beforeend',`<div id="v578mas" style="margin-top:12px"><div style="font-size:12px;color:#555;font-weight:bold;margin:0 0 6px">🧰 Otras herramientas</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">${L.join('')}</div></div>`);}catch(e){console.error('v578 herramientas',e);}}
+ /* (1) anotar lo que trae el Inicio cuando se abre */
+ function anotar(){try{const v=$i('masbox');if(!v||!vis(v))return;const s=new Set();
+   v.querySelectorAll('[onclick]').forEach(d=>{if(d.hasAttribute('data-v578rep'))return;const k=fn(d.getAttribute('onclick'));if(k)s.add(k);});
+   if(!s.size)return;INI=s;try{localStorage.setItem(KEY(),JSON.stringify([...s]));}catch(e){}barra();}catch(e){console.error('v578 anotar',e);}}
+ try{const _ir=inicioRol;inicioRol=window.inicioRol=function(){const r=_ir.apply(this,arguments);herramientas();setTimeout(function(){herramientas();anotar();},400);setTimeout(anotar,1500);return r;};}catch(e){console.error('v578 inicio',e);}
+ function barra(){try{const s=on()?leer():new Set();
+   document.querySelectorAll('.gps .fila>button').forEach(b=>{const k=FIJOS.includes(b.id)?'':fn(b.getAttribute('onclick'));const f=!!k&&s.has(k);
+     if(b.classList.contains('v578rep')!==f)b.classList.toggle('v578rep',f);});}catch(e){}}
+ /* en el «Más» se esconden las filas que ya están en el Inicio (no en el Inicio mismo) */
+ try{const _vm=verMas;verMas=window.verMas=function(){const r=_vm.apply(this,arguments);
+   try{if(on()){const s=leer();const v=$i('masbox');if(v&&s.size&&!v.querySelector('#v560ini')){v.querySelectorAll('[onclick]').forEach(d=>{const oc=d.getAttribute('onclick')||'';if(/masCerrar\(\)\s*;?\s*$/.test(oc.trim())&&!fn(oc))return;
+       const k=fn(oc);if(k&&s.has(k)&&!/acCerrarSesion|inicioRol/.test(oc))d.setAttribute('data-v578rep','1');});}}}catch(e){console.error('v578 más',e);}
+   return r;};}catch(e){console.error('v578 verMas',e);}
+ /* (2) franja de «ver como otro usuario» */
+ function franja(){try{const fo=$i('vcotro');const h=fo&&vis(fo)?fo.offsetHeight:0;document.body.classList.toggle('v578franja',h>0);
+   if(h>0)document.documentElement.style.setProperty('--v578f',h+'px');}catch(e){}}
+ setInterval(function(){barra();franja();},1500);setTimeout(function(){barra();franja();},300);
 })();
 </script></body></html>
