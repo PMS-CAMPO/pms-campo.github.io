@@ -8292,11 +8292,13 @@ document.addEventListener('click',function(ev){try{const b=ev.target&&ev.target.
   const fc=($('sinc_capa')||{}).value||'',fx=($('sinc_cruce')||{}).value||'';let n={0:0,1:0,2:0};
   D.L.forEach(d=>{if(traySel.value&&d.Trayecto!=traySel.value)return;if(fc&&d.Capa!=fc)return;if(fx&&String(d.Cruce)!=fx)return;if(d.Lat==null||d.Lon==null)return;
    const col=COL[d.Cruce]||COL[0];let m;
-   if(d.Lat_fin!=null&&d.Lon_fin!=null&&(d.Lat_fin!=d.Lat||d.Lon_fin!=d.Lon))m=L.polyline([[d.Lat,d.Lon],[d.Lat_fin,d.Lon_fin]],{color:col,weight:5,opacity:.9});
+   const R=window.v563Ruta?v563Ruta(d):[];      // v563: el trazo real del SINC (o el eje entre sus PR), no una raya recta del inicio al fin
+   if(R.length>=2)m=L.polyline(R,{color:col,weight:5,opacity:.9});
+   else if(d.Lat_fin!=null&&d.Lon_fin!=null&&(d.Lat_fin!=d.Lat||d.Lon_fin!=d.Lon))m=L.polyline([[d.Lat,d.Lon],[d.Lat_fin,d.Lon_fin]],{color:col,weight:5,opacity:.9});
    else m=L.circleMarker([d.Lat,d.Lon],{radius:5,color:'#263238',weight:1,fillColor:col,fillOpacity:.95});
    m.bindTooltip(tip(d));m.addTo(capa);n[d.Cruce||0]++;});
   if($('leg'))$('leg').innerHTML='<b>Inventario SINC v5 (ANI)</b>'+[1,2,0].map(k=>`<div><i style="background:${COL[k]}"></i> ${NOM[k]}: ${n[k]}</div>`).join('')
-   +'<div style="font-size:11px;color:#666">Los tramos (defensas, cunetas, bermas…) se dibujan de su inicio a su fin. Lo carga el PC del SINC entregado; no cambia el inventario del sistema.</div>';}
+   +'<div style="font-size:11px;color:#666">Los tramos (defensas, cunetas, bermas…) se dibujan con su trazo real a lo largo de la vía (v563). Lo carga el PC del SINC entregado; no cambia el inventario del sistema.</div>';}
  window.v469DibujarSinc=dibujarSinc;
  const _dib=dibujar;
  dibujar=function(){const v=$('vista');if(v&&v.value=='sinc'){capa.clearLayers();dibujarSinc();return;}const s=$('ctl_sinc');if(s)s.style.display='none';return _dib.apply(this,arguments);};
@@ -10879,6 +10881,10 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    (4) Ficha de la sección: título legible («PR 10+300 · Trayecto 12») con el código en gris; el círculo dice
        «✓» cuando cumple los 7 umbrales (antes un «0» que no se entendía) o el número de umbrales que fallan; «📤 Compartir» con texto;
        la barra de abajo también con el nombre legible.
+   (5) v584: el administrador ya no ve «👷 Ver como contratista» en el «Más»: está en el Inicio, «👁 Ver la app como la ve…», con cada
+       contratista y cada usuario. Gestor, coordinadores e inspectores la conservan (no tienen esa lista). V584_SIN_VER_CONTRATISTA=false la devuelve.
+       «🚪 Cerrar sesión» sale del «Más» cuando ya se ve arriba junto al nombre (quien no tiene correo, como las cuadrillas, la conserva
+       en el «Más»). V584_UN_CERRAR=false la devuelve.
    Apagar: window.V583_FILTROS_MAPA=false (todo) · V583_INT_ZOOM=false (solo retornos) · V583_VER_GRUPOS=false (solo lista Ver). */
 (function(){
  if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
@@ -10995,6 +11001,12 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function mas(){try{
    if(window.V583_FILTROS_MAPA===false||contratista())return;const v=$i('masbox');if(!v)return;
    const tt=v.querySelector('b');if(!tt||!/Más/.test(tt.textContent||''))return;
+   /* v584 (Erix 4:36 p. m.): el administrador ya tiene «👁 Ver la app como la ve…» en el Inicio, con cada contratista: fuera del «Más» */
+   if(window.V584_SIN_VER_CONTRATISTA!==false&&rol()=='administrador'&&typeof window.vcOtroEntrar=='function')
+     v.querySelectorAll('[onclick]').forEach(d=>{if(/^\s*(masCerrar\(\)\s*;\s*)?vcEntrar\(\)\s*;?\s*$/.test(d.getAttribute('onclick')||'')&&d.querySelector('b,div')){d.style.display='none';d.setAttribute('data-v578rep','1');}});
+   /* v584: «Cerrar sesión» una sola vez: si arriba, junto al nombre, ya está (#ses316, visible), la fila del «Más» sobra */
+   try{const s3=$i('ses316');if(window.V584_UN_CERRAR!==false&&s3&&s3.offsetParent!==null&&/Cerrar sesi/.test(s3.textContent||''))
+     v.querySelectorAll('[onclick]').forEach(d=>{if(/^\s*masCerrar\(\)\s*;\s*acCerrarSesion\(\)\s*;?\s*$/.test(d.getAttribute('onclick')||'')&&d.querySelector('b')){d.style.display='none';d.setAttribute('data-v578rep','1');}});}catch(e){}
    const cl=[...v.querySelectorAll('[onclick]')].find(d=>/v457Panel\(\)/.test(d.getAttribute('onclick')||''));
    const pe=[...v.querySelectorAll('[onclick]')].find(d=>/v539Panel\(\)/.test(d.getAttribute('onclick')||''));
    if(!cl||!pe)return;
@@ -11027,5 +11039,133 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function todo(){ordenarPanel();verGrupos();vigilarVer();vigilarBarra();engancharMapa();chipCapa();}
  try{const _i=initDatos;initDatos=window.initDatos=function(){const r=_i.apply(this,arguments);setTimeout(todo,1200);setTimeout(todo,5000);return r;};}catch(e){}
  [800,3000,9000].forEach(t=>setTimeout(todo,t));
+})();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;const W=window;
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function sincD(){try{return (VERSION&&VERSION.inventario&&VERSION.inventario.sinc)||{};}catch(e){return {};}}
+ function dec(s){const P=[];let i=0,la=0,lo=0;while(i<s.length){const r=[];for(let k=0;k<2;k++){let sh=0,res=0,b;do{b=s.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5;}while(b>=32&&i<s.length);r.push(res&1?~(res>>1):res>>1);}la+=r[0];lo+=r[1];P.push([la/1e5,lo/1e5]);}return P;}
+ W.v563Dec=dec;
+ const CACHE={};let CK=null;
+ function trazo(k){if(!k)return null;const S=sincD();if(CK!==S){for(const x in CACHE)delete CACHE[x];CK=S;}if(k in CACHE)return CACHE[k];const z=(S.z||{})[k];
+  if(!z){CACHE[k]=null;return null;}let best=null;String(z).split(' ').forEach(p=>{const q=dec(p);if(q.length>1&&(!best||q.length>best.length))best=q;});CACHE[k]=best;return best;}
+ let SEC=null,SECV=null;
+ function secciones(){if(SEC&&SECV===COORDS)return SEC;SEC={};SECV=COORDS;
+  Object.keys(COORDS).forEach(k=>{const f=FICHA[k];if(!f)return;if(/Interno/.test(k)&&COORDS[k.replace('Interno','Externo')])return;
+   const t=String(f.t).replace(/ \(RN.*\)/,''),cz=String(f.cz||'').toLowerCase().slice(0,3);const a=+f.pri,b=+(f.prf||(+f.pri+(+f.L||100)));if(isNaN(a))return;
+   (SEC[t+'|'+cz]=SEC[t+'|'+cz]||[]).push({a:a,b:b,c:COORDS[k]});(SEC[t+'|*']=SEC[t+'|*']||[]).push({a:a,b:b,c:COORDS[k]});});
+  Object.values(SEC).forEach(L=>L.sort((x,y)=>x.a-y.a));return SEC;}
+ function punto(s,pr){const f=s.b>s.a?Math.max(0,Math.min(1,(pr-s.a)/(s.b-s.a))):0;return [s.c[0]+f*(s.c[2]-s.c[0]),s.c[1]+f*(s.c[3]-s.c[1])];}
+ W.v563Eje=function(t,cz,pr1,pr2){try{const S=secciones();const tt=String(t||'').replace(/ \(RN.*\)/,'');let L=S[tt+'|'+String(cz||'').toLowerCase().slice(0,3)];
+   if(!L||!L.length)L=S[tt+'|*'];if(!L||!L.length)return [];const a=Math.min(pr1,pr2),b=Math.max(pr1,pr2);
+   const dentro=L.filter(s=>s.b>=a&&s.a<=b);if(!dentro.length)return [];const P=[punto(dentro[0],a)];
+   dentro.forEach(s=>{if(s.a>a&&s.a<b)P.push([s.c[0],s.c[1]]);});P.push(punto(dentro[dentro.length-1],b));if(pr1>pr2)P.reverse();return P;}catch(e){return [];}};
+ W.v563Ruta=function(d){if(!d)return [];const S=sincD();let k=null;
+  if(d.Capa&&d.Clase==null)k='Mc'+d.Capa+':'+d.Id;else if(S.ze)k=S.ze[d.Id];
+  const T=trazo(k);if(T)return T;
+  const p1=+d.PR,p2=+d.PR_fin;
+  if(d.PR!=null&&d.PR_fin!=null&&!isNaN(p1)&&!isNaN(p2)&&p1!=p2&&Math.abs(p2-p1)<30000){const E=W.v563Eje(d.Trayecto,d.Calzada,p1,p2);if(E.length>=2)return E;}
+  const P=[];if(d.Lat!=null&&d.Lon!=null)P.push([d.Lat,d.Lon]);if(d.Lat_fin!=null&&d.Lon_fin!=null&&(d.Lat_fin!=d.Lat||d.Lon_fin!=d.Lon))P.push([d.Lat_fin,d.Lon_fin]);return P;};
+ try{if(typeof invRuta==='function'){invRuta=function(d){const P=W.v563Ruta(d);return P.length>=2?P:(d.Lat!=null?[[d.Lat,d.Lon]]:[]);};W.invRuta=invRuta;}}catch(e){console.error('v563 invRuta',e);}
+
+ function prPanel(){const R=sincD().pr;if(!R||!R.tray)return '';const th='padding:4px;background:#2e7d32;color:#fff;font-size:11px';
+  const fil=R.tray.slice().sort((a,b)=>String(a.t).localeCompare(String(b.t),'es',{numeric:true})).map((t,i)=>`<tr style="background:${i%2?'#f1f8e9':'#fff'}"><td style="padding:3px 4px;font-weight:bold">T${H(t.t)}</td><td style="text-align:center">${t.n}</td><td style="text-align:center">${t.con_pr}</td><td style="text-align:center">${t.campo||''}</td>`
+   +`<td style="text-align:center">${t.err_med==null?'—':t.err_med+' m'}</td><td style="text-align:center">${t.err_max==null?'—':t.err_max+' m'}</td><td style="text-align:center;color:#b71c1c">${(t.revisar||0)+(t.dudoso||0)+(t.sin_pr||0)||''}</td></tr>`).join('');
+  const rv=(R.revisar||[]).filter(x=>x[6]&&!/^sin número/.test(x[6])).slice(0,25).map(x=>`<div style="font-size:11px;border-top:1px solid #eee;padding:3px 0">T${H(x[1])} ${H(x[2])} · poste «${H(x[7])}» · sistema ${x[4]!=null?H(prTxt(x[4])):'—'}${x[5]!=null?' · <b>'+x[5]+' m</b>':''} · ${H(x[6])}</div>`).join('');
+  return `<div id="v563pr" style="background:#fff;border-radius:8px;padding:8px;margin-top:10px;border-left:4px solid #2e7d32"><b>📏 Precisión del PR (postes SI-04)</b>`
+   +`<div style="font-size:12px;color:#444;margin:4px 0 6px">Cada poste verde SI-04 dice el PR real. Aquí se compara con el PR que calcula el sistema en ese sitio. ${R.postes} postes, ${R.con_pr} con su número; error típico <b>${R.err_med==null?'—':R.err_med+' m'}</b>. Anotados en campo: <b>${R.campo||0}</b>.</div>`
+   +`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${th}">Tray.</th><th style="${th}">postes</th><th style="${th}">con número</th><th style="${th}">en campo</th><th style="${th}">error típico</th><th style="${th}">error máx.</th><th style="${th}">por revisar</th></tr>${fil}</table></div>`
+   +(rv?`<div style="margin-top:6px"><b style="font-size:12px">Postes para revisar</b>${rv}</div>`:'')
+   +`<div style="font-size:11px;color:#666;margin-top:6px">Para medir un poste: «📍 Dónde estoy» → en la ficha, «🟩 Estoy junto al poste del PR (SI-04)». Con los postes medidos en campo se propone ajustar el PR del sistema; nada cambia solo.</div></div>`;}
+ W.v563PrPanel=prPanel;
+ function envolverPanel(){if(typeof W.v469SincPanel!=='function'||W.v469SincPanel._v563)return false;const _p=W.v469SincPanel;
+  W.v469SincPanel=function(){const r=_p.apply(this,arguments);try{const v=masCaja();if(v&&!v.querySelector('#v563pr')){const h=prPanel();if(h){const bt=[...v.querySelectorAll('button')].find(b=>/v469VerMapa/.test(b.getAttribute('onclick')||''));if(bt)bt.insertAdjacentHTML('beforebegin',h);else (v.firstElementChild||v).insertAdjacentHTML('beforeend',h);}}}catch(e){console.error('v563 panel',e);}return r;};
+  W.v469SincPanel._v563=1;try{v469SincPanel=W.v469SincPanel;}catch(e){}return true;}
+ if(!envolverPanel()){let n=0;const t=setInterval(()=>{n++;if(envolverPanel()||n>30)clearInterval(t);},1000);}
+
+ const ROLES=['inspector','coordinador_junior','coordinador','gestor','administrador'];
+ function rol(){try{return String(typeof rolActual=='function'?rolActual():'').toLowerCase();}catch(e){return '';}}
+ function pos(){try{const ok=typeof ultimaPos!=='undefined'&&ultimaPos&&(typeof gpsT=='undefined'||!gpsT||Date.now()-gpsT<120000);return ok?{ll:ultimaPos,prec:(typeof gpsPrec!=='undefined'?gpsPrec:null)}:null;}catch(e){return null;}}
+ function distSeg(ll,q){const ky=110540,kx=111320*Math.cos(ll[0]*Math.PI/180);const ax=(q[1]-ll[1])*kx,ay=(q[0]-ll[0])*ky,bx=(q[3]-ll[1])*kx,by=(q[2]-ll[0])*ky;const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;let t=L2?-(ax*dx+ay*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(ax+t*dx,ay+t*dy);}
+ W.v563Poste=function(cod){try{if(!ROLES.includes(rol()))return;const f=FICHA[cod];const p=pos();if(!f||!p){alert('Active primero «📍 Mi ubicación» y espere la posición, parado junto al poste verde SI-04.');return;}
+  if(p.prec!=null&&p.prec>25&&!confirm(`El GPS del celular está a ±${p.prec} m. Para que sirva conviene menos de ±25 m (espere unos segundos al aire libre).\n\n¿Anotarlo igual?`))return;
+  const r=(typeof prDesdeGps=='function')?prDesdeGps(cod):null;const sug=r?Math.round(r.pr/1000):'';
+  const v=prompt(`¿Qué número de PR dice el poste verde (SI-04)?\n\nAquí el sistema calcula PR ${r?prTxt(r.pr):'—'} (trayecto ${f.t}, calzada ${f.cz}).`,sug);if(v==null)return;
+  const km=parseInt(String(v).replace(/[^0-9]/g,''),10);if(isNaN(km)){alert('Escriba solo el número del PR que dice el poste (por ejemplo 45).');return;}
+  const nota=(prompt('Nota (opcional): estado del poste, si está tapado, torcido…','')||'').trim().slice(0,200);
+  regSistema('pr_campo',{pr_km:km,lat:+p.ll[0].toFixed(7),lon:+p.ll[1].toFixed(7),prec:p.prec,trayecto:f.t,calzada:f.cz,cod:cod,pr_sis:r?r.pr:null,rol:rol(),nota:nota});
+  const dif=r?Math.round(r.pr-km*1000):null;
+  try{avisoCorto(`🟩 Poste PR ${km} anotado${dif!=null?' · el sistema se corre '+Math.abs(dif)+' m '+(dif>0?'adelante':'atrás'):''}. Se envía al PC.`);}catch(e){}
+  const b=$('v563poste');if(b){b.textContent=`✓ PR ${km} anotado (puede anotar otro)`;b.style.background='#1b5e20';}}catch(e){console.error('v563 poste',e);alert('No se pudo anotar el poste: '+e.message);}};
+ try{if(typeof fichaInterna==='function'){const _fi=fichaInterna;fichaInterna=function(cod){const r=_fi.apply(this,arguments);try{
+   if(!ROLES.includes(rol())||(typeof vcActiva=='function'&&vcActiva()))return r;const b=$('ficha');if(!b||b.querySelector('#v563poste'))return r;
+   const p=pos();if(!p)return r;const q=COORDS[cod];if(q&&distSeg(p.ll,q)>120)return r;      // solo si está parado junto a esa sección
+   const html=`<button id="v563poste" type="button" onclick="v563Poste('${String(cod).replace(/'/g,"\\'")}')" style="display:block;width:100%;margin:6px 0;border:0;border-radius:8px;padding:10px;background:#2e7d32;color:#fff;font-size:14px">🟩 Estoy junto al poste del PR (SI-04)</button>`;
+   const rr=b.querySelector('#rsrep');if(rr)rr.insertAdjacentHTML('afterend',html);else{const h=b.querySelector('h3,h2,b');if(h&&h.parentNode===b)h.insertAdjacentHTML('afterend',html);else b.insertAdjacentHTML('afterbegin',html);}
+  }catch(e){console.error('v563 ficha',e);}return r;};W.fichaInterna=fichaInterna;}}catch(e){console.error('v563 fichaInterna',e);}
+})();
+</script><script>
+(function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;const W=window;
+ const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const tN=t=>String(t==null?'':t).replace(/ \(RN.*\)/,'').trim();
+ function prD(){try{return (VERSION&&VERSION.inventario&&VERSION.inventario.sinc&&VERSION.inventario.sinc.pr)||{};}catch(e){return {};}}
+ function pts(){return prD().pts||[];}
+ const prT=m=>{try{return prTxt(m);}catch(e){return Math.floor(m/1000)+'+'+String(Math.round(m%1000)).padStart(3,'0');}};
+ const EST={b:['#2e7d32','coincide con el sistema (±30 m)'],r:['#ef6c00','revisar en campo: el sistema se corre'],d:['#c62828','número dudoso (no coincide con el km)'],s:['#9e9e9e','poste sin número en el dato: léalo en campo'],g:['#9e9e9e','GPS impreciso']};
+ const FUE={S:'SINC (ANI)',I:'inventario',V:'video',C:'medido en campo'};
+
+ let KM=null,KMV=null;
+ function kms(){if(KM&&KMV===COORDS)return KM;KM=[];KMV=COORDS;const visto={};
+  Object.keys(COORDS).forEach(k=>{const f=FICHA[k];if(!f)return;if(/Interno/.test(k)&&COORDS[k.replace('Interno','Externo')])return;const q=COORDS[k];
+   const a=+f.pri,b=+(f.prf||(+f.pri+(+f.L||100)));if(isNaN(a)||isNaN(b)||b<=a)return;
+   for(let km=Math.ceil(a/1000);km*1000<=b;km++){const id=tN(f.t)+'|'+km;if(visto[id])continue;visto[id]=1;const r=(km*1000-a)/(b-a);
+    KM.push({t:tN(f.t),km:km,ll:[q[0]+r*(q[2]-q[0]),q[1]+r*(q[3]-q[1])]});}});
+  return KM;}
+ W.v568Kms=kms;
+ let capaK=null,pend=0;
+ function dibujar(){try{if(typeof map=='undefined'||typeof L=='undefined')return;if(!capaK)capaK=L.layerGroup().addTo(map);capaK.clearLayers();
+   const z=map.getZoom();if(z<13)return;const B=map.getBounds().pad(0.1);
+   if(z>=14)kms().forEach(k=>{if(!B.contains(k.ll))return;
+    L.marker(k.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div style="transform:translate(-50%,-50%);background:#fff;border:1px solid #555;border-radius:3px;padding:0 3px;font:bold 10px sans-serif;color:#333;white-space:nowrap;opacity:.85">K${k.km}</div>`})}).addTo(capaK);});
+   pts().forEach(p=>{if(p[0]==null||!B.contains([p[0],p[1]]))return;const e=EST[p[3]]||EST.g;
+    const m=L.marker([p[0],p[1]],{keyboard:false,icon:L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:`<div style="width:14px;height:14px;background:${e[0]};border:1px solid #fff;box-shadow:0 0 2px #000;border-radius:2px;color:#fff;font:bold 8px sans-serif;text-align:center;line-height:14px">${p[2]!=null&&z>=15?p[2]:''}</div>`})});
+    m.bindPopup(`<b>🟩 Poste SI-04${p[2]!=null?' · dice PR '+p[2]:''}</b><br>T${H(p[7])} ${H(p[8]||'')}<br>`
+     +(p[5]!=null?`El sistema calcula aquí PR ${prT(p[5])}`+(p[6]!=null?` → se corre <b>${Math.abs(p[6])} m</b> ${p[6]>0?'adelante':'atrás'}`:'')+'<br>':'')
+     +`<span style="color:${e[0]}">● ${e[1]}</span><br><span style="font-size:11px;color:#666">Dato: ${FUE[p[4]]||'—'}. Para medirlo: 📍 Dónde estoy → «🟩 Estoy junto al poste del PR».</span>`);
+    m.addTo(capaK);});}catch(e){console.error('v568 mojones',e);}}
+ W.v568Dibujar=dibujar;
+ function programar(){clearTimeout(pend);pend=setTimeout(dibujar,250);}
+ (function enganchar(n){if(typeof map!='undefined'&&map&&map.on){map.on('moveend zoomend',programar);programar();}else if(n<40)setTimeout(()=>enganchar(n+1),500);})(0);
+
+ const QV={t:null,cz:null,pr:null,dir:1,txt:'',cod:null};
+ function siguiendo(){try{return typeof watch!='undefined'&&watch!=null&&typeof ultimaPos!='undefined'&&ultimaPos&&(typeof gpsT=='undefined'||!gpsT||Date.now()-gpsT<60000);}catch(e){return false;}}
+ function queViene(s,dir,km){const out=[];const t=tN(s.t);
+  Object.keys(FICHA).forEach(k=>{const g=FICHA[k];if(tN(g.t)!=t||g.cz!=s.cz)return;const d=dir>0?(+g.pri-s.pr):(s.pr-(+(g.prf||(+g.pri+(+g.L||100)))));if(d<=0||d>km*1000)return;
+   const crit=(g.dl||[]).filter(x=>/^(abierto|reabierto)/.test(x[4]||'')).reduce((m,x)=>Math.max(m,x[5]||0),0);const dren=(g.dren||[]).reduce((m,x)=>Math.max(m,x[3]||0),0);const pf=(g.pf||[]).length;const insp=g.insp?g.insp[0]:0;
+   if(crit>=4)out.push({d:d,ico:'🚧',txt:'daño crítico '+crit,cod:k});if(dren>=4)out.push({d:d,ico:'🚰',txt:'drenaje índice '+dren,cod:k});
+   if(pf)out.push({d:d,ico:'⚠',txt:'punto de falla',cod:k});if(insp>=5)out.push({d:d,ico:'🔎',txt:'inspeccionar ya',cod:k});});
+  pts().forEach(p=>{if(tN(p[7])!=t||p[5]==null)return;const d=dir>0?p[5]-s.pr:s.pr-p[5];if(d<=10||d>km*1000)return;
+   if(p[8]&&s.cz&&String(p[8]).slice(0,3).toLowerCase()!=String(s.cz).slice(0,3).toLowerCase())return;
+   out.push({d:d,ico:'🟩',txt:'poste '+(p[2]!=null?'PR '+p[2]:'SI-04 sin número'),poste:1});});
+  out.sort((a,b)=>a.d-b.d);const post=out.find(o=>o.poste);const res=out.filter(o=>!o.poste).slice(0,2);if(post)res.push(post);return res.sort((a,b)=>a.d-b.d);}
+ W.v568QueViene=queViene;
+ const dist=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+ function tick(){try{const bar=$('asisbar');const viejo=$('v568qv');
+   if(!siguiendo()){if(viejo)viejo.remove();if(bar&&bar.dataset.v568){bar.style.display='none';delete bar.dataset.v568;}return;}
+   const s=seccionCercana(ultimaPos,null,null);if(!s||typeof s!='object'||s.dist>150){if(viejo)viejo.remove();if(bar&&bar.dataset.v568){bar.style.display='none';delete bar.dataset.v568;}return;}
+   if(QV.t==tN(s.t)&&QV.cz==s.cz&&QV.pr!=null){const dd=s.pr-QV.pr;if(Math.abs(dd)>=15){QV.dir=dd>0?1:-1;QV.pr=s.pr;}}else{QV.t=tN(s.t);QV.cz=s.cz;QV.pr=s.pr;}
+   const L_=queViene(s,QV.dir,2);
+   const html=`🧭 <b>T${H(QV.t)} PR ${prT(s.pr)}</b> ${QV.dir>0?'↑':'↓'} `+(L_.length?L_.map(o=>`${o.ico} ${H(o.txt)} en <b>${dist(o.d)}</b>`).join(' · '):'<span style="color:#666">nada que revisar en los próximos 2 km</span>');
+   let b=bar;if(!b){try{asistenteRefrescar(false);}catch(e){}b=$('asisbar');}if(!b)return;
+   const ajena=b.style.display!='none'&&!b.dataset.v568;      // la franja ya muestra una tarea o un aviso: se agrega una línea abajo
+   if(ajena){let d=$('v568qv');if(!d){d=document.createElement('div');d.id='v568qv';d.style.cssText='border-top:1px solid rgba(0,0,0,.15);margin-top:3px;padding-top:3px;font-weight:normal';b.appendChild(d);}d.innerHTML=html;}
+   else{b.dataset.v568='1';b.innerHTML=html;b.style.display='block';b.style.background='#e3f2fd';}
+   QV.txt=html;}catch(e){console.error('v568 qué viene',e);}}
+ W.v568Tick=tick;
+ try{if(typeof asistenteRefrescar=='function'&&!asistenteRefrescar._v568){const _a=asistenteRefrescar;asistenteRefrescar=function(){const b=$('asisbar');if(b)delete b.dataset.v568;const r=_a.apply(this,arguments);try{tick();}catch(e){}return r;};asistenteRefrescar._v568=1;W.asistenteRefrescar=asistenteRefrescar;}}catch(e){console.error('v568 asistente',e);}
+ setInterval(tick,4000);
+ try{if(typeof sitioAdelante=='function'){const _s=sitioAdelante;sitioAdelante=function(cod,km){const r=_s.apply(this,arguments);try{const f=FICHA[cod];if(!f)return r;
+    const s={t:f.t,cz:f.cz,pr:+f.pri};const p=queViene(s,QV.t==tN(f.t)?QV.dir:1,km).find(o=>o.ico=='🟩');
+    if(p&&!r.some(x=>/poste/.test(x.txt)))r.push({cod:cod,d:p.d,txt:`🟩 ${p.txt} (+${(p.d/1000).toFixed(1)} km): compare el PR al pasar`});}catch(e){}return r;};}}catch(e){console.error('v568 adelante',e);}
 })();
 </script></body></html>
