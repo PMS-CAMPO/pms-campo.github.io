@@ -10214,4 +10214,84 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    if(q=='luego')box.innerHTML=ok('Queda pendiente','La verá en el Inicio; las cantidades ya están guardadas.').replace('#1B5E20','#8A3B00');},true);
  setTimeout(function(){try{vaciar();}catch(e){}},8000);
 })();
+</script><script>
+/* v569 (Erix, 5-dic-2026): SEGUIMIENTO DEL MANTENIMIENTO RUTINARIO (rocería, limpieza de cunetas, alcantarillas, basuras…).
+   El contratista de rutinario registra con el mismo «＋ Registrar» de 3 pasos de todos (parte 137) y la bitácora del día sale sola
+   (window.bitacoraAgregarCantidades, parte 137). Esta parte NO agrega botones a la barra: es UNA entrada en «☰ Más»
+   («🌿 Mantenimiento rutinario»), que el Inicio de cuadros del contratista toma solo. El panel muestra lo que calcula el PC
+   (rutinario.py → VERSION.rutinario, publicación rápida):
+     · ciclo del mes por departamento (Erix: «en un mes se debe hacer todo Cundinamarca»): km hechos, % contra lo esperado a hoy y
+       cuánto falta por día hábil;
+     · rendimiento por actividad (m² o ml por persona-hora, con las personas y horas de la bitácora): «calibrando» hasta 10 días;
+     · alertas (rendimiento bajo, cifra rara, m² por encima del área de referencia, días sin registro);
+     · órdenes abiertas que el trabajo cubrió (se cierran con el camino de siempre: la tarjeta de la orden);
+     · los últimos días.
+   Ven el panel: administrador, gestor, coordinador, coordinador junior, inspector, consulta, y el contratista de un contrato de
+   rutinario (solo lo suyo). Comentarios solo con barra-asterisco (lección de v556). */
+(function(){
+ if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const H=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const N=(x,d)=>(x==null||x==='')?'—':Number(x).toLocaleString('es-CO',{maximumFractionDigits:d==null?1:d});
+ try{if(typeof LIVIANAS!=='undefined'&&Array.isArray(LIVIANAS)&&!LIVIANAS.includes('rutinario'))LIVIANAS.push('rutinario');}catch(e){}
+ const VEN=['administrador','gestor','coordinador','coordinador_junior','inspector','consulta'];
+ function rol(){try{return String((typeof rolReal=='function'&&rolReal())||(typeof rolActual=='function'&&rolActual())||'').toLowerCase();}catch(e){return '';}}
+ function datos(){try{return (typeof VERSION!=='undefined'&&VERSION&&VERSION.rutinario)||null;}catch(e){return null;}}
+ function vista(){try{return typeof vcActiva=='function'&&vcActiva();}catch(e){return false;}}
+ function miContrato(){try{const c=typeof vcContrato=='function'&&vcContrato();return (c&&c.contrato)||localStorage.getItem('pms_contrato')||'';}catch(e){return localStorage.getItem('pms_contrato')||'';}}
+ /* el contratista ve el panel solo si su contrato es de rutinario; los de gestión siempre (aunque falte el contrato, para saberlo) */
+ function puedeVer(){const d=datos();if(vista())return !!(d&&(d.contratos||[]).includes(miContrato()));return VEN.includes(rol());}
+ function filtroContrato(L){if(!vista())return L||[];const k=miContrato();return (L||[]).filter(x=>!x.contrato||x.contrato==k);}
+ window.v569PuedeVer=puedeVer;
+
+ function barra(c){const p=Math.max(0,Math.min(100,+c.pct||0)),e=Math.max(0,Math.min(100,+c.pct_esperado||0));
+  const col=c.atrasado?'#c62828':(p>=e?'#2e7d32':'#ef6c00');
+  return `<div style="position:relative;height:14px;background:#e8eef0;border-radius:7px;margin:6px 0 3px;overflow:hidden">
+   <div style="position:absolute;left:0;top:0;bottom:0;width:${p}%;background:${col}"></div>
+   <div title="esperado a hoy" style="position:absolute;top:-2px;bottom:-2px;left:calc(${e}% - 1px);width:2px;background:#263238"></div></div>`;}
+ function cicloHtml(d){const L=d.ciclo||[];if(!L.length)return '';
+  return L.map(c=>`<div class="v569c"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${H(c.depto)}</b><span style="font-size:12px;color:#5B6F77">ciclo ${H(c.desde)} a ${H(c.hasta)}</span></div>
+   ${barra(c)}
+   <div style="font-size:13px"><b>${N(c.km_hechos,2)} de ${N(c.km_total)} km</b> rocerados (${N(c.pct)} %) · a hoy se esperaba ${N(c.pct_esperado)} %${c.atrasado?' · <b style="color:#c62828">atrasado</b>':''}</div>
+   <div style="font-size:12px;color:#455A64;margin-top:2px">${c.dias_restantes?`Para terminar el mes faltan <b>${N(c.km_dia_faltan,2)} km</b> por día hábil (≈ ${N(c.m2_dia_faltan,0)} m²) en ${c.dias_restantes} días hábiles.`:'El ciclo terminó.'}
+    Área de referencia del departamento: ${N(c.m2_referencia,0)} m² · reportado este mes: ${N(c.m2_reportados,0)} m².</div></div>`).join('');}
+ function rendHtml(d){const R=d.rendimientos||{};const ks=Object.keys(R);
+  if(!ks.length)return '<div class="v569v">Todavía no hay días registrados para calcular el rendimiento.</div>';
+  return `<table class="v569t"><tr><th>Actividad</th><th>Normal</th><th>Día flojo</th><th>Estado</th></tr>${ks.map(k=>{const r=R[k];
+   return `<tr><td>${H(r.nombre)}</td><td>${r.mediana!=null?N(r.mediana,2)+' '+H(r.unidad)+'/p-h':'—'}</td><td>${r.p25!=null?N(r.p25,2):'—'}</td><td style="font-size:11px;color:${r.calibrado?'#2e7d32':'#ef6c00'}">${H(r.estado)}</td></tr>`;}).join('')}</table>
+   <div style="font-size:11px;color:#5B6F77;margin-top:3px">p-h = persona-hora (personas y horario de la bitácora del día). «Normal» es la mediana de los días cargados; «día flojo», el 25 % más bajo.</div>`;}
+ const ICO={rendimiento:'🐢',cifra:'🔎',area:'📐',sin_reporte:'📭'};
+ function alertasHtml(d){const L=filtroContrato(d.alertas);if(!L.length)return '<div class="v569v">Sin alertas.</div>';
+  return L.map(a=>`<div class="v569a">${ICO[a.clase]||'⚠'} ${H(a.texto)}</div>`).join('');}
+ function ordenesHtml(d){const L=filtroContrato(d.ordenes_cubiertas);if(!L.length)return '<div class="v569v">Ninguna orden abierta quedó dentro de los tramos trabajados.</div>';
+  return L.map(x=>{let t='';try{const o=typeof otDe=='function'&&otDe(x.orden);if(o&&typeof otTarjeta=='function')t=otTarjeta(o,'');}catch(e){}
+   return `<div class="v569o"><div style="font-size:12px;color:#2e7d32;font-weight:700">${H(x.actividad)} del ${H(x.fecha)} cubre ${H(x.orden)} · ${H(x.tramo)}</div>${t||`<div style="font-size:12px">${H(x.descripcion)}</div>`}</div>`;}).join('');}
+ function diasHtml(d){const L=filtroContrato(d.dias).slice().reverse().slice(0,20);if(!L.length)return '<div class="v569v">Sin registros en los últimos 14 días.</div>';
+  return `<table class="v569t"><tr><th>Día</th><th>Actividad</th><th>Cantidad</th><th>Personas</th><th>Rend.</th></tr>${L.map(x=>`<tr><td>${H(String(x.Fecha).slice(5))}</td><td>${H(x.Actividad)}</td><td>${N(x.Cantidad)} ${H(x.Unidad)}${+x.Km?`<div style="font-size:10px;color:#777">${N(x.Km,2)} km</div>`:''}</td><td>${x.Personas?N(x.Personas,0)+' · '+N(x.Horas)+' h':'<span style="color:#ef6c00">sin bitácora</span>'}</td><td>${x.Rend_ph!==''&&x.Rend_ph!=null?N(x.Rend_ph,2):'—'}</td></tr>`).join('')}</table>`;}
+
+ window.v569Panel=function(){const d=datos();
+  const css=`<style>.v569s{background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 3px rgba(0,0,0,.1)}.v569s h4{margin:0 0 6px;font-size:14px}
+   .v569c{border-top:1px solid #eef2f3;padding:7px 0}.v569c:first-of-type{border-top:0}.v569t{width:100%;border-collapse:collapse;font-size:12px}.v569t th{text-align:left;color:#5B6F77;font-weight:600;border-bottom:1px solid #e0e6e8;padding:3px 2px}
+   .v569t td{border-bottom:1px solid #f1f4f5;padding:4px 2px;vertical-align:top}.v569v{font-size:13px;color:#5B6F77}.v569a{font-size:13px;padding:5px 0;border-top:1px solid #f1f4f5}.v569o{border-top:1px solid #eef2f3;padding:6px 0}</style>`;
+  if(!d){masPanel('🌿 Mantenimiento rutinario',css+'<div class="v569s v569v">Los datos del rutinario llegan con la próxima publicación (cada 15 minutos).</div>');return;}
+  const an=d.anchos||{};
+  const aviso=d.sin_contrato?`<div class="v569s" style="background:#fff8e1"><b>Falta cargar el contrato de mantenimiento rutinario.</b><div style="font-size:12px;margin-top:3px">Cuando se cargue (en el objeto o el tipo debe decir «rutinario»), el contratista registra con «＋ Registrar» como los demás y aquí sale su avance. Mientras tanto se muestra lo que hay que rocerar en cada departamento.</div></div>`:'';
+  const anchos=`<div style="font-size:11px;color:#5B6F77;margin-top:4px">Ancho de rocería: medido en campo en ${N(an.medidos,0)} de ${N(an.secciones,0)} secciones${an.fijados?`, fijado a mano en ${N(an.fijados,0)}`:''}; el resto usa ${N(an.supuesto_m)} m por margen hasta que se mida. Con el ancho que el contratista anota en cada registro queda el área de referencia de cada tramo.</div>`;
+  const cab=vista()?`Contrato ${H(miContrato())}`:((d.contratos||[]).length?'Contrato'+((d.contratos.length>1)?'s ':' ')+H(d.contratos.join(', ')):'');
+  masPanel('🌿 Mantenimiento rutinario',css+aviso+
+   `${cab?`<div style="font-size:12px;color:#5B6F77;margin:2px 0 0">${cab} · actualizado ${H(d.generado||'')}</div>`:''}
+   <div class="v569s"><h4>Ciclo de rocería del mes</h4>${cicloHtml(d)}${anchos}</div>
+   <div class="v569s"><h4>Alertas</h4>${alertasHtml(d)}</div>
+   <div class="v569s"><h4>Rendimiento por actividad</h4>${rendHtml(d)}</div>
+   <div class="v569s"><h4>Órdenes que el trabajo cubrió</h4>${ordenesHtml(d)}</div>
+   <div class="v569s"><h4>Últimos días</h4>${diasHtml(d)}</div>
+   <div style="font-size:11px;color:#5B6F77;margin:6px 2px">Para registrar lo del día: «＋ Registrar» (el mismo de siempre). La bitácora del día se arma sola con esas cantidades.</div>`);};
+
+ /* una sola entrada en «☰ Más» (la toma también el Inicio de cuadros del contratista) */
+ function entrada(){if(!puedeVer())return;const v=masCaja();if(!v||v.querySelector('[data-v569]'))return;const d=datos()||{};
+  const al=filtroContrato(d.alertas).length;const c=(d.ciclo||[])[0];
+  const sub=d.sin_contrato?'avance de rocería, rendimiento y alertas (falta el contrato)':(c?`${c.depto}: ${N(c.pct)} % del ciclo del mes`:'avance de rocería, rendimiento y alertas');
+  const h=`<div data-v569="1" onclick="masCerrar();v569Panel()" style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:9px 10px;margin:5px 0;cursor:pointer"><span style="font-size:22px">🌿</span><div style="flex:1"><b style="font-size:13px">Mantenimiento rutinario</b><div style="font-size:11px;color:#666">${H(sub)}</div></div>${al?`<span style="background:#d32f2f;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px">${al}</span>`:''}<span style="color:#999">›</span></div>`;
+  const p=v.querySelector('#pieautor');if(p)p.insertAdjacentHTML('beforebegin',h);else{const b=v.firstElementChild;if(b)b.insertAdjacentHTML('beforeend',h);}}
+ try{masPaso('v569 mantenimiento rutinario',entrada);}catch(e){console.error('v569',e);}
+})();
 </script></body></html>
