@@ -10711,4 +10711,52 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    if(h>0)document.documentElement.style.setProperty('--v578f',h+'px');}catch(e){}}
  setInterval(function(){barra();franja();},1500);setTimeout(function(){barra();franja();},300);
 })();
+</script><script>
+/* v579 (Erix, 5-dic-2026: «revisa todos los botones y unifica todo… revisa qué opciones se pueden unificar en un solo botón de inicio
+   para que sea más fácil el seguimiento»). El Inicio de administrador, gestor, coordinadores e inspectores agrupa en un solo cuadro
+   lo que es del mismo tema; al tocarlo se ven los cuadros de siempre (mismas funciones, mismos números) y «‹ Inicio» para volver:
+     📋 Plan: asignar a contratista, cambios al plan, plan por acordar, revisar plan, plan cambiado por daños.
+     🛠 Órdenes y arreglos: reportes por revisar, por verificar, arreglos por cerrar, seguimiento de todas las órdenes.
+     📑 Contratistas: validar obras, bitácoras, contratos.
+     🏗 Activos: infraestructura, puentes, inventario, reflectividad.
+   El número rojo del grupo es la suma de los de adentro. Si un grupo tiene un solo cuadro se deja como está.
+   El administrador y el gestor también ven «📍 Dónde estoy» (antes solo inspectores y coordinadores).
+   Nada se borra: los cuadros se mueven al grupo. Apagar: window.V579_GRUPOS=false. */
+(function(){
+ if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
+ const $i=id=>document.getElementById(id);
+ const H=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const GRUPOS=[
+  {k:'plan',ico:'📋',t:'Plan',s:'asignar, cambios, acordar y revisar',bg:'#6a1b9a',fg:'#fff',f:['sugLista','rvgLista','acLista','revPlanAbrir','c73AjLista']},
+  {k:'ordenes',ico:'🛠',t:'Órdenes y arreglos',s:'revisar, verificar, cerrar y seguimiento',bg:'#e65100',fg:'#fff',f:['otLista']},
+  {k:'contratistas',ico:'📑',t:'Contratistas',s:'validar obras, bitácoras y contratos',bg:'#2e7d32',fg:'#fff',f:['validarPanel','bitRevLista','ctrAvance']},
+  {k:'activos',ico:'🏗',t:'Activos',s:'infraestructura, puentes, inventario y reflectividad',bg:'#5d4037',fg:'#fff',f:['infraAbrir','v449Puentes','invGrupos','rfLista']}
+ ];
+ const G={};window.V579G=G;
+ function nombre(oc){const m=String(oc||'').replace(/masCerrar\(\)\s*;?/g,'').match(/^\s*([A-Za-z0-9_$]+)\(/);return m?m[1]:'';}
+ function rol(){try{const n=localStorage.getItem('pms_usuario')||'';const u=usuariosDet().find(x=>x.nombre==n);return String((u&&u.rol)||'').toLowerCase();}catch(e){return '';}}
+ function contratista(){try{return typeof vcActiva=='function'&&vcActiva();}catch(e){return false;}}
+ function numero(d){let n=0;d.querySelectorAll('span').forEach(x=>{const st=(x.getAttribute('style')||'');const t=(x.textContent||'').trim();if(/d32f2f/.test(st)&&/^\d+$/.test(t))n+=+t;});return n;}
+ function rejilla(v){return [...v.querySelectorAll('div')].find(d=>/grid-template-columns/.test(d.getAttribute('style')||'')&&[...d.children].some(c=>c.hasAttribute('onclick')));}
+ function agrupar(){try{
+   if(window.V579_GRUPOS===false||contratista())return;const v=$i('masbox');if(!v||getComputedStyle(v).display=='none')return;
+   const g=rejilla(v);if(!g||g.querySelector('[data-v579g]'))return;
+   const r=rol();
+   if(/administrador|gestor|consulta/.test(r)&&typeof rsDondeEstoy=='function'&&!v.querySelector('#rsdonde,[data-v579d]'))
+     g.insertAdjacentHTML('afterbegin',`<div data-v579d="1" onclick="rsDondeEstoy()" style="position:relative;background:#1565c0;color:#fff;border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.15);min-height:104px"><div style="font-size:34px;line-height:1.1">📍</div><div style="font-size:14px;font-weight:bold;margin-top:4px">Dónde estoy</div><div style="font-size:11px;opacity:.85">abre la ficha del sector donde está</div></div>`);
+   GRUPOS.forEach(gr=>{const hijos=[...g.children].filter(c=>c.hasAttribute('onclick')&&gr.f.includes(nombre(c.getAttribute('onclick'))));
+     if(hijos.length<2)return;
+     const n=hijos.reduce((s,c)=>s+numero(c),0);
+     G[gr.k]={t:gr.ico+' '+gr.t,html:hijos.map(c=>{const x=c.cloneNode(true);x.style.gridColumn='';return x.outerHTML;}).join('')};
+     const ocultos=hijos.map(c=>`<i hidden data-v579k="1" onclick="${H(c.getAttribute('onclick'))}"></i>`).join('');
+     const subs=hijos.map(c=>{const b=[...c.querySelectorAll('div')].find(d=>/font-weight:bold/.test(d.getAttribute('style')||''));return b?b.textContent.trim():'';}).filter(Boolean);
+     hijos[0].insertAdjacentHTML('beforebegin',`<div data-v579g="${gr.k}" onclick="v579Grupo('${gr.k}')" style="position:relative;background:${gr.bg};color:${gr.fg};border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.15);min-height:104px"><div style="font-size:34px;line-height:1.1">${gr.ico}</div><div style="font-size:14px;font-weight:bold;margin-top:4px">${H(gr.t)}</div><div style="font-size:11px;opacity:.85">${H(subs.join(' · ')||gr.s)}</div>${n?`<span style="position:absolute;top:8px;right:8px;background:#d32f2f;color:#fff;border-radius:12px;min-width:24px;height:24px;line-height:24px;font-size:13px;font-weight:bold;padding:0 6px">${n}</span>`:''}${ocultos}</div>`);
+     hijos.forEach(c=>c.remove());});
+  }catch(e){console.error('v579 grupos',e);}}
+ window.v579Grupo=function(k){const x=G[k];if(!x){try{inicioRol();}catch(e){}return;}
+   masPanel(x.t,`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin-top:8px">${x.html}</div>
+     <div onclick="inicioRol()" style="margin-top:12px;background:#e3eef3;color:#004A61;border-radius:10px;padding:11px;text-align:center;font-weight:bold;cursor:pointer">‹ Volver al Inicio</div>`);};
+ try{inicioRolPaso('v579 Inicio por grupos',function(){agrupar();});}catch(e){console.error('v579 paso',e);}
+ try{const _ir=inicioRol;inicioRol=window.inicioRol=function(){const r=_ir.apply(this,arguments);setTimeout(agrupar,350);return r;};}catch(e){}
+})();
 </script></body></html>
