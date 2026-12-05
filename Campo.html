@@ -9470,7 +9470,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
 </script><script>
 (function(){if(typeof DATA!=='undefined'&&DATA!=='Campo')return;
  window.FE_FRES=window.FE_FRES||1.4;window.VOLQ_M3=window.VOLQ_M3||15;window.FE_MEZ=window.FE_MEZ||1.26;      // FE de la mezcla para su transporte (Erix 4-dic-2026: «sí aplica el 1.26»)
- const MUN=['Tunja','Oicatá','Cómbita','Tuta','Sotaquirá','Paipa','Duitama','Soracá','Escuela de Policía (Tunja)','Otro'];
+ const MUN=['Tunja','Oicatá','Cómbita','Tuta','Sotaquirá','Paipa','Duitama','Soracá','Escuela de Policía (Tunja)','Acopio Boyacá','Acopio Cundinamarca','Otro'];      // v577 (Erix 5-dic-2026): también el acopio de Boyacá o de Cundinamarca
  const H=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
  const n2=v=>(+v||0).toLocaleString('es-CO',{maximumFractionDigits:2});
  const g=id=>document.getElementById(id);
@@ -9486,8 +9486,8 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  const _ch=campoHtml;campoHtml=function(cod){let h=_ch.apply(this,arguments);try{if(h.indexOf('id="c133fr"')>=0)return h;const d=document.createElement('div');d.innerHTML=h;
    const ancla=d.querySelector('#c71med')||d.querySelector('#ccant');if(!ancla)return h;
    const html=`<div id="c133fr" style="display:none;margin:6px 0;padding:6px;border:1px solid #92BABD;border-radius:6px;background:#F6F4E6">
-    <div style="font-weight:bold;color:#004A61">🚚 Fresado: ¿en qué municipio se deja y cuántos viajes?</div>
-    <div style="margin-top:4px">Municipio <select id="c133mun" onchange="c133refrescar()"><option value="">— elija —</option>${MUN.map(m=>`<option>${H(m)}</option>`).join('')}</select>
+    <div style="font-weight:bold;color:#004A61">🚚 Fresado: ¿en qué municipio o acopio se deja y cuántos viajes?</div>
+    <div style="margin-top:4px">Municipio o acopio <select id="c133mun" onchange="c133refrescar()"><option value="">— elija —</option>${MUN.map(m=>`<option>${H(m)}</option>`).join('')}</select>
      <input id="c133otro" placeholder="¿Cuál?" style="display:none;width:120px" oninput="c133refrescar()"></div>
     <div style="margin-top:4px">N.º de viajes de volqueta <input id="c133via" type="text" inputmode="numeric" style="width:60px" oninput="c133refrescar()"></div>
     <div id="c133calc" style="font-size:12px;color:#333;margin-top:4px"></div>
@@ -9505,7 +9505,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  if(typeof ficha=='function'){const _fi=window.ficha||ficha;ficha=window.ficha=function(){const r=_fi.apply(this,arguments);setTimeout(refrescar,160);return r;};}
  const _g=guardarCampo;guardarCampo=window.guardarCampo=function(cod){try{if(hayFres()&&g('c133fr')){let m=(g('c133mun')||{}).value||'';if(m==='Otro')m=String((g('c133otro')||{}).value||'').trim();
     const vr=parseInt(String((g('c133via')||{}).value||'').trim(),10);
-    if(!m||!(vr>=0)){alert('Reporte de fresado: escriba el municipio donde se deja el fresado y el número de viajes de volqueta.');try{g('c133fr').scrollIntoView({block:'center'});}catch(e){}return;}
+    if(!m||!(vr>=0)){alert('Reporte de fresado: escriba el municipio o acopio donde se deja el fresado y el número de viajes de volqueta.');try{g('c133fr').scrollIntoView({block:'center'});}catch(e){}return;}
     const v=volFres(),tag=`[fresado → ${m.replace(/[\[\]·]/g,' ')} · ${vr} viajes · calculados ${viajesCalc(v)} (${(v*window.FE_FRES).toFixed(2)} m³ sueltos, FE ${window.FE_FRES})]`;
     const o=g('cobs');if(o)o.value=(String(o.value||'').replace(/\s*\[fresado →[^\]]*\]/g,'').trim()+' '+tag).trim();}}catch(e){console.error('v554 guardar fresado',e);}
   return _g.apply(this,arguments);};
@@ -9941,7 +9941,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function devolverDonde(){if(!W.dnd)return;const {nodos,padre,antes}=W.dnd;nodos.forEach(n=>{try{padre.insertBefore(n,antes);}catch(e){}});W.dnd=null;}
 
  function cab(titulo,sub){const n=W.paso;return `<div class="h"><div style="display:flex;align-items:center;gap:10px">
-   <button data-a="atras" aria-label="Atrás" style="width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px">‹</button>
+   ${window.V562_SIN_ATRAS===false?`<button data-a="atras" aria-label="Atrás" style="width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px">‹</button>`:''}
    <div style="flex:1;min-width:0"><div style="font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${H(sub)}</div><div style="font-size:19px;font-weight:700">${H(titulo)}</div></div>
    <button data-a="cerrar" aria-label="Cerrar" style="width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px">✕</button></div>
    ${n<=3?`<div class="pg"><span class="on"></span><span class="${n>=2?'on':''}"></span><span class="${n>=3?'on':''}"></span></div>
@@ -9995,6 +9995,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    <div style="font-size:12px;color:#5B6F77;font-weight:700;margin:0 0 6px">ACTIVIDAD DE SU CONTRATO</div>${arriba}
    <div class="card" style="margin-top:6px"><div style="font-size:14px;font-weight:700;margin-bottom:8px">Solo escriba las medidas</div>${med}${extra}</div>
    <div id="v562res">${htmlResumen()}</div>
+   ${fresOn()?htmlFres():''}
    </div><div class="f"><button class="ok" data-a="p3">Seguir a calidad y fotos →</button></div>`;}
 
  function conCalidad(){if(!vis('c71cal'))return false;if($i('c75on')&&vis('c71med'))return true;const sel=$i('cact');const t=sel&&sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:'';
@@ -10003,6 +10004,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    const tiene=mm.tipo=='cant'?+String(val('ccant')).replace(',','.')>0:(+String(val(mm.l)).replace(',','.')>0&&+String(val(mm.a)).replace(',','.')>0&&(!mm.e||+String(val(mm.e)).replace(',','.')>0));
    L.push([tiene,'Medidas de la actividad']);
    if(conCalidad())L.push([!!(val('ctmez')&&val('cdens')&&val('c71clima')),'Control de calidad: temperatura, compactación y clima']);
+   if(fresOn())L.push([fresDatos().ok,'Fresado: municipio o acopio y número de viajes']);
    const nf=(typeof fotosSel!=='undefined'&&fotosSel&&fotosSel.length)||0;L.push([nf>0,nf?nf+' foto'+(nf>1?'s':''):'Al menos una foto']);
    return L;}
  function paso3(){const s=sitio();const cal=conCalidad();const cl=$i('c71clima');
@@ -10020,8 +10022,22 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    <div class="card"><label class="m">Nota (opcional)<input data-b="cobs" value="${H(val('cobs'))}" placeholder="algo que el inspector deba saber" style="height:44px;border-radius:12px;border:1.5px solid #D3DEE2;font-size:15px;padding:0 10px"></label>
     ${$i('bvoz')?`<button class="sec" data-a="voz">🎤 Dictar la nota</button>`:''}
     <label class="m" style="margin-top:8px">Fecha del trabajo<input type="date" data-b="cfecha" value="${H(val('cfecha'))}" style="height:44px;border-radius:12px;border:1.5px solid #D3DEE2;font-size:15px;padding:0 10px"></label></div>
+   ${fresOn()&&!fresDatos().ok?htmlFres():''}
    <div class="card" id="v562falta">${htmlFalta()}</div>
    </div><div class="f"><div style="font-size:12px;color:#5B6F77;text-align:center;margin-bottom:6px">Sin señal también se guarda: se envía solo después.</div><button class="ok" data-a="guardar">✓ Guardar registro</button></div>`;}
+/* v577 (Erix 5-dic-2026): el reporte de fresado (parte 134: municipio o acopio y viajes) se pide aquí mismo, en «Qué hizo».
+   Antes solo estaba en la ficha de atrás y al guardar salía el aviso sin haberlo pedido. Escribe en los mismos campos c133mun/c133via. */
+ function fresOn(){try{return !!($i('c133fr')&&typeof window.c133HayFresado=='function'&&window.c133HayFresado());}catch(e){return false;}}
+ function fresDatos(){let m=val('c133mun');if(m==='Otro')m=val('c133otro');const v=val('c133via');return {m:m,v:v,ok:!!m&&/^\d+$/.test(v)};}
+ function htmlFres(){const s=$i('c133mun');const on=s?s.value:'';
+   const ops=s?[...s.options].filter(o=>o.value).map(o=>`<button class="chip${o.value==on?' on':''}" data-a="mun" data-v="${H(o.value)}">${H(o.text)}</button>`).join(''):'';
+   return `<div class="card" id="v562fr"><div style="font-size:14px;font-weight:700;margin-bottom:6px">🚚 Fresado: ¿dónde se deja y cuántos viajes?</div>
+    <div style="font-size:12px;color:#5B6F77;font-weight:600;margin-bottom:4px">Municipio o acopio</div><div>${ops}</div>
+    ${on==='Otro'?`<label class="m" style="margin-bottom:6px">¿Cuál?<input data-b="c133otro" value="${H(val('c133otro'))}" style="height:44px;border-radius:12px;border:1.5px solid #D3DEE2;font-size:15px;padding:0 10px"></label>`:''}
+    <label class="m" style="margin-top:4px">N.º de viajes de volqueta<input class="num" inputmode="numeric" data-b="c133via" value="${H(val('c133via'))}"></label>
+    <div id="v562frc" style="font-size:12px;color:#2E4A54;margin-top:6px">${($i('c133calc')||{}).innerHTML||''}</div>
+    <div id="v562frm" style="display:none;font-size:13px;color:#B71C1C;font-weight:600;margin-top:6px">Escoja el municipio o acopio y escriba el número de viajes.</div></div>`;}
+ function fresAviso(){const m=$i('v562frm');if(m)m.style.display='';const c=$i('v562fr');if(c){c.style.border='2px solid #B71C1C';try{c.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}}
  function htmlFalta(){return `<div style="font-size:14px;font-weight:700;margin-bottom:6px">Antes de guardar</div>`+faltan().map(([ok,t])=>`<div style="font-size:13px;padding:3px 0;color:${ok?'#1B5E20':'#B34700'}">${ok?'✓':'○'} ${H(t)}</div>`).join('');}
  function fotosMini(){const b=$i('v562fotos');if(!b)return;const n=(typeof fotosSel!=='undefined'&&fotosSel&&fotosSel.length)||0;
    if(b.getAttribute('data-n')==String(n))return;b.setAttribute('data-n',n);
@@ -10045,6 +10061,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function refrescar(){if(!$i('v562w')){clearInterval(W.t);return;}
    if(W.guardando){const m=($i('cmsg')||{}).textContent||'';if(/guardad/i.test(m)){W.guardando=false;W.paso=4;pintar();return;}}
    if(W.paso<4){const f=$i('ficha');if(!f||getComputedStyle(f).display=='none'){cerrar(false);return;}}
+   if(W.paso==2||W.paso==3){const c=$i('v562frc'),k=$i('c133calc');if(c&&k&&c.innerHTML!==k.innerHTML)c.innerHTML=k.innerHTML;}
    if(W.paso==2){const r=$i('v562res');if(r){const h=htmlResumen();if(r.getAttribute('data-h')!==h){r.innerHTML=h;r.setAttribute('data-h',h);}}}
    if(W.paso==3){fotosMini();const f=$i('v562falta');if(f){const h=htmlFalta();if(f.innerHTML!==h)f.innerHTML=h;}}
    if(W.paso==1){const t=$i('v562tr');if(t)t.textContent=tramoTxt();}
@@ -10057,11 +10074,12 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
  function clic(ev){const el=ev.target.closest&&ev.target.closest('[data-a]');if(!el)return;const a=el.getAttribute('data-a'),v=el.getAttribute('data-v');
    try{
    if(a=='cerrar'){cerrar(true);return;}
-   if(a=='atras'){if(W.paso>1&&W.paso<4){W.paso--;pintar();}else cerrar(true);return;}
+   if(a=='atras'){if(window.V562_SIN_ATRAS===false&&W.paso>1&&W.paso<4){W.paso--;pintar();}else cerrar(true);return;}
    if(a=='clasico'){cerrar(false);return;}
    if(a=='cambiar'){abrirDonde();el.style.display='none';return;}
    if(a=='p2'){devolverDonde();W.donde=false;W.paso=2;pintar();return;}
-   if(a=='p3'){W.paso=3;W.tramo=tramoTxt();pintar();return;}
+   if(a=='p3'){if(fresOn()&&!fresDatos().ok){fresAviso();return;}W.paso=3;W.tramo=tramoTxt();pintar();return;}
+   if(a=='mun'){poner('c133mun',v);setTimeout(pintar,60);return;}
    if(a=='act'){poner('cact',v);setTimeout(pintar,80);return;}
    if(a=='paq0'||a=='paq1'){poner('c75on',a=='paq1');setTimeout(pintar,80);return;}
    if(a=='nada')return;
@@ -10071,7 +10089,7 @@ const _ra486=repAbrir;repAbrir=window.repAbrir=function(){const r=_ra486.apply(t
    if(a=='cam'){if(typeof vcFotoCam=='function')vcFotoCam();else{const i=$i('cfoto');if(i)i.click();}return;}
    if(a=='gal'){const i=$i('cfoto');if(i)i.click();return;}
    if(a=='voz'){const b=$i('bvoz');if(b)b.click();return;}
-   if(a=='guardar'){W.resumen=resumen();W.tramo=tramoTxt();const g=[...document.querySelectorAll('#ficha button')].find(b=>b.textContent.trim()=='Guardar');
+   if(a=='guardar'){if(fresOn()&&!fresDatos().ok){if(!$i('v562fr'))pintar();setTimeout(fresAviso,80);return;}W.resumen=resumen();W.tramo=tramoTxt();const g=[...document.querySelectorAll('#ficha button')].find(b=>b.textContent.trim()=='Guardar');
      if(!g){alert('No encontré el botón Guardar: use «Ver formulario completo».');return;}try{W.antes=new Set(registros().map(r=>r&&r.id));}catch(e){W.antes=null;}W.guardando=true;g.click();setTimeout(refrescar,300);return;}
    if(a=='otra'){const c=W.cod;cerrar(false);if(c){ficha(c,true);W.saltar1=true;}return;}
    if(a=='inicio'){cerrar(true);try{window.v560Inicio();}catch(e){}return;}
