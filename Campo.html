@@ -22,6 +22,7 @@ body.dividida #map{right:42vw}body.dividida .ficha{display:block!important;posit
 </style><style>/* v600 (Erix, 6-dic-2026): pantalla de carga de la app de campo. Tapa la barra vieja mientras la app arma el Inicio de cada rol. */
 html.v600c:not(.v600fin) body::after{content:'';position:fixed;inset:0;z-index:99990;background:linear-gradient(160deg,#004A61 0%,#003a4d 55%,#002533 100%);animation:v600tapa 0s linear 14s forwards}
 @keyframes v600tapa{to{visibility:hidden}}
+html.v600c{background:#004A61}/* v606: azul BTS desde el primer instante (antes de que exista el body) */
 #v600s{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#004A61 0%,#003a4d 55%,#002533 100%);color:#fff;font-family:'Montserrat','Century Gothic',Arial,sans-serif;transition:opacity .35s ease;overflow:hidden}
 #v600s.fuera{opacity:0;pointer-events:none}
 #v600s .v600s-c{text-align:center;padding:24px;margin-top:-60px;animation:v600sube .6s ease-out both}
