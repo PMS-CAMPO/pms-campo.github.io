@@ -1,11 +1,11 @@
 {
-"generado": "2026-12-10 16:10",
+"generado": "2026-12-10 16:00",
 "secciones": 4788,
 "fotos": 822,
 "escenarios": [
 "Base BC"
 ],
-"huella": "50c2bb96b2",
+"huella": "22606ab178",
 "fichas_partes": [
 "Campo_fichas_1.json",
 "Campo_fichas_2.json",
@@ -21,6 +21,5 @@
 "Campo_fichas_5.json.gz"
 ],
 "plan_gz": "Campo_plan.json.gz",
-"extra_gz": "Campo_extra.json.gz",
-"rapida": "2026-12-10 16:10"
+"extra_gz": "Campo_extra.json.gz"
 }
