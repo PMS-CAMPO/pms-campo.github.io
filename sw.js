@@ -7,7 +7,7 @@
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus();}return self.clients.openWindow('./Campo.html');}));});      // v257: tocar el aviso abre la app
 const CACHE='pms-campo-v4'; const BASE=['./Campo.html','./manifest.json','./icono.svg','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
 const CV='pms-campo-ver';      // v651: lo pesado, una copia por archivo y por versión
-const PESADO=/\/(Campo\.html|datos\/Campo_fichas_\d+\.json\.gz|datos\/Campo_plan\.json\.gz)$/;
+const PESADO=/\/(Campo\.html|datos\/Campo_fichas_[lp]?\d+\.json\.gz|datos\/Campo_plan\.json\.gz)$/;      // v657: + ligeras (l) y pesadas (p)
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(BASE.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
 // v444: al publicar no se borra 'pms-campo-v3' (los mapas y fotos que se bajaron con «⬇ Sin conexión»)
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='pms-campo-v3'&&k!==CV).map(k=>caches.delete(k))))
