@@ -1,11 +1,11 @@
 {
-"generado": "2026-12-11 05:34",
+"generado": "2026-12-11 05:03",
 "secciones": 4788,
 "fotos": 824,
 "escenarios": [
 "Base BC"
 ],
-"huella": "9dc0c48106",
+"huella": "58dd5794ae",
 "fichas_partes": [
 "Campo_fichas_1.json",
 "Campo_fichas_2.json",
@@ -22,15 +22,14 @@
 ],
 "plan_gz": "Campo_plan.json.gz",
 "extra_gz": "Campo_extra.json.gz",
-"extra_h": "83bf2fd913",
+"extra_h": "5fe2a80b47",
 "cache": {
-"Campo.html": "8e96c879b3772ff2",
+"Campo.html": "e1b669db89539bf9",
 "Campo_fichas_1.json.gz": "c306ac21b553ce75",
 "Campo_fichas_2.json.gz": "023fc1e081c34ebf",
 "Campo_fichas_3.json.gz": "3a97705dff2a54f9",
 "Campo_fichas_4.json.gz": "7973d0ce19bf1013",
 "Campo_fichas_5.json.gz": "1a079bce56662a16",
 "Campo_plan.json.gz": "87cef5ec1cf5d6b2"
-},
-"rapida": "2026-12-11 05:34"
+}
 }
