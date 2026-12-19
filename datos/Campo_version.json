@@ -1,11 +1,11 @@
 {
-"generado": "2026-12-19 06:01",
+"generado": "2026-12-19 05:34",
 "secciones": 4788,
 "fotos": 1152,
 "escenarios": [
 "Base BC"
 ],
-"huella": "4397e8191c",
+"huella": "3b4a743071",
 "fichas_partes": [
 "Campo_fichas_1.json",
 "Campo_fichas_2.json",
@@ -36,25 +36,24 @@
 "Campo_fichas_p5.json.gz"
 ],
 "extra_gz": "Campo_extra.json.gz",
-"extra_h": "286f6e066a",
+"extra_h": "bcf435f8e6",
 "cache": {
-"Campo.html": "3f4f3445772624ad",
-"Campo_fichas_1.json.gz": "2358288854c6f3c8",
-"Campo_fichas_2.json.gz": "b3cd4768fe40bd14",
-"Campo_fichas_3.json.gz": "efd784ba45763f4c",
-"Campo_fichas_4.json.gz": "eb17d41c2ad94fa3",
-"Campo_fichas_5.json.gz": "3a134a66143d0c80",
-"Campo_fichas_l1.json.gz": "82ef5378961206f7",
-"Campo_fichas_l2.json.gz": "94b26fac21a22999",
-"Campo_fichas_l3.json.gz": "372fba60eca3786b",
-"Campo_fichas_l4.json.gz": "18b4d11d1d317331",
-"Campo_fichas_l5.json.gz": "d3cb8bad79cd4142",
-"Campo_fichas_p1.json.gz": "6d553963bbcc57a3",
-"Campo_fichas_p2.json.gz": "9c09ad021714c890",
-"Campo_fichas_p3.json.gz": "88929396480ceec4",
-"Campo_fichas_p4.json.gz": "703ddbbbf21e18fb",
-"Campo_fichas_p5.json.gz": "035a824a335b6957",
+"Campo.html": "beaefbe7688abf7f",
+"Campo_fichas_1.json.gz": "d2d75924cd4a84d9",
+"Campo_fichas_2.json.gz": "27fb014ee175ec7c",
+"Campo_fichas_3.json.gz": "bea0f25cca8e6b46",
+"Campo_fichas_4.json.gz": "facef6ecd0e92ff9",
+"Campo_fichas_5.json.gz": "2f5111e3e6f166ff",
+"Campo_fichas_l1.json.gz": "376c9d037812eb09",
+"Campo_fichas_l2.json.gz": "2c295e2e9c165033",
+"Campo_fichas_l3.json.gz": "c0475709fd32a959",
+"Campo_fichas_l4.json.gz": "e953a44c97ac6429",
+"Campo_fichas_l5.json.gz": "7449950aa67336bf",
+"Campo_fichas_p1.json.gz": "0f8792ebcbd66199",
+"Campo_fichas_p2.json.gz": "570804ae592edd6f",
+"Campo_fichas_p3.json.gz": "c6a5f62fade27404",
+"Campo_fichas_p4.json.gz": "4db553c4791f3619",
+"Campo_fichas_p5.json.gz": "defd5078b53a5490",
 "Campo_plan.json.gz": "3d3f6e230099679c"
-},
-"rapida": "2026-12-19 06:01"
+}
 }
