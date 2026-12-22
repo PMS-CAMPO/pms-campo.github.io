@@ -5,7 +5,7 @@
 // la huella y se reemplaza (la vieja se borra para no llenar el celular); sin red, la copia. Campo_version.json y Campo_extra.json.gz siguen
 // pidiéndose siempre a la red (arreglo v551: lo decidido en el celular no vuelve).
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus();}return self.clients.openWindow('./Campo.html');}));});      // v257: tocar el aviso abre la app
-const CACHE='pms-campo-v4'; const BASE=['./Campo.html','./manifest.json','./icono.svg','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
+const CACHE='pms-campo-v4'; const BASE=['./Campo.html','./manifest.json','./icono.svg','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?i=1','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css?i=1'];
 const CV='pms-campo-ver';      // v651: lo pesado, una copia por archivo y por versión
 const PESADO=/\/(Campo\.html|datos\/Campo_fichas_[lp]?\d+\.json\.gz|datos\/Campo_plan\.json\.gz)$/;      // v657: + ligeras (l) y pesadas (p)
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(BASE.map(u=>c.add(u)))).then(()=>self.skipWaiting()));});
