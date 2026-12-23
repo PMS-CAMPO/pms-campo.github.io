@@ -51,7 +51,7 @@ async function guardar(n,h,r,u){try{const buf=await r.arrayBuffer();
 async function pesado(e,u){const n=u.pathname.endsWith('Campo.html')?'Campo.html':u.pathname.split('/').pop();
  const v=await verActual(n==='Campo.html'?0:120000,3500);const h=v&&v.c&&v.c[n];const c=await caches.open(CV);
  if(h){const hit=await c.match(llave(n,h));if(hit)return hit;}
- try{const r=await fetch(e.request,{cache:'no-store'});
+ try{const r=await fetch(e.request.url,{cache:'no-store'});      // v1040: por dirección, no con e.request: al restaurar la app, Chrome respondía con su copia vieja aunque se pidiera «no-store»
    if(r.ok){if(h)e.waitUntil(guardar(n,h,r.clone(),u));else{const cp=r.clone();e.waitUntil(caches.open(CACHE).then(x=>x.put(n==='Campo.html'?'./Campo.html':(u.origin+u.pathname),cp)).catch(()=>{}));}}
    return r;}
  catch(err){const s=await suyas(c,n);if(s.length)return c.match(s[s.length-1]);      // sin red: la copia guardada (de la versión que sea)
@@ -63,6 +63,6 @@ self.addEventListener('fetch',e0=>{const u=new URL(e0.request.url);const e=esDat
  const esPag=u.pathname.endsWith('/');      // v444: la raíz sin señal abre la app guardada
  if(esPag||esDato){   // red primero (datos nuevos), si no hay red la copia guardada
   // v551: se guarda con la dirección SIN parámetros (?t=, ?g=): una sola copia por archivo, siempre la última que llegó; sin red se busca ignorándolos
-  const key=(u.origin+u.pathname);e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp));if(/\/Campo_version\.json$/.test(u.pathname))r.clone().json().then(anotarVer).catch(()=>{});}return r;})
+  const key=(u.origin+u.pathname);e.respondWith(fetch(e.request.url,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp));if(/\/Campo_version\.json$/.test(u.pathname))r.clone().json().then(anotarVer).catch(()=>{});}return r;})
    .catch(()=>caches.match(key,{ignoreSearch:true}).then(x=>x||(esPag?caches.open(CV).then(c=>suyas(c,'Campo.html').then(s=>s.length?c.match(s[s.length-1]):caches.match('./Campo.html'))):x))));return;}
  e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok||r.type==='opaque'){const cp=r.clone();caches.open(CACHE).then(c=>{if(!esTile)c.put(e.request,cp);else c.keys().then(ks=>{if(ks.length<60000)c.put(e.request,cp);});});}return r;}).catch(()=>hit)));});
