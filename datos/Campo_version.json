@@ -1,5 +1,5 @@
 {
-"generado": "2026-12-23 20:47",
+"generado": "2026-12-23 21:02",
 "secciones": 4788,
 "fotos": 1162,
 "escenarios": [
@@ -36,7 +36,7 @@
 "Campo_fichas_p5.json.gz"
 ],
 "extra_gz": "Campo_extra.json.gz",
-"extra_h": "b289b734a7",
+"extra_h": "35bae20d86",
 "cache": {
 "Campo.html": "3f50934f2ffd4652",
 "Campo_fichas_1.json.gz": "2ad2ba18314ba2d2",
@@ -56,5 +56,5 @@
 "Campo_fichas_p5.json.gz": "811780908cbc07e1",
 "Campo_plan.json.gz": "114be30016d1fe18"
 },
-"rapida": "2026-12-23 20:47"
+"rapida": "2026-12-23 21:02"
 }
