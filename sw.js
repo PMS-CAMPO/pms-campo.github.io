@@ -48,8 +48,20 @@ async function guardar(n,h,r,u){try{const buf=await r.arrayBuffer();
   if(VER&&VER.c){for(const k of await c.keys()){const m=/\/__v651\/([^?]+)\?h=/.exec(k.url);if(m&&!(m[1] in VER.c))await c.delete(k);}}      // archivos que ya no existen (p. ej. una parte de fichas menos)
   const v=await caches.open(CACHE);await v.delete(n==='Campo.html'?new URL('Campo.html',self.registration.scope).href:(u.origin+u.pathname));      // la copia de antes (sin versión) ya no hace falta
  }catch(e){}}
+// v1160 (24-dic-2026: con señal mala la app tardó hasta 53 s en abrir teniendo todo guardado): si la red no alcanza a decir cuál es la última
+// versión, se abre lo guardado en este equipo. La página se pone al día por detrás y, si había una nueva, le avisa a la app para que ofrezca «Actualizar».
+// LENTO: cuándo se respondió con la copia. Campo_version.json y Campo_extra van siempre del mismo lado: con la versión vieja, la app nota sola el cambio.
+let LENTO=0,NAV=0;
+async function alDia(e,u,tengo){try{const t0=Date.now(),v=await verActual(0,120000),h=v&&v.t>=t0&&v.c&&v.c['Campo.html'];if(!h||tengo===llave('Campo.html',h))return;
+  const r=await fetch(u.href,{cache:'no-store'});if(!r.ok)return;await guardar('Campo.html',h,r,u);if(!await (await caches.open(CV)).match(llave('Campo.html',h)))return;
+  const w=e.resultingClientId&&await self.clients.get(e.resultingClientId);if(w)w.postMessage({v1160:'nueva'});}catch(x){}}
+// Solo al abrir (primer minuto) se responde con la copia; después, como siempre: la red, y la copia si no hay red.
+async function version1160(u,key){const p=fetch(u.href,{cache:'no-store'}),abre=Date.now()-NAV<60000;const hit=await caches.match(key,{ignoreSearch:true});
+ let r;try{r=await (hit&&abre?conTope(p,LENTO>=NAV?1000:5000):p);}catch(x){if(!hit)throw x;if(abre)LENTO=Date.now();return hit;}
+ if(r.ok){LENTO=0;const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp));r.clone().json().then(anotarVer).catch(()=>{});}return r;}
 async function pesado(e,u){const n=u.pathname.endsWith('Campo.html')?'Campo.html':u.pathname.split('/').pop();
- const v=await verActual(n==='Campo.html'?0:120000,3500);const h=v&&v.c&&v.c[n];const c=await caches.open(CV);
+ const pag=n==='Campo.html',t0=Date.now();if(pag&&e.request.mode==='navigate')NAV=t0;const v=await verActual(pag?0:120000,!pag&&LENTO&&LENTO>=NAV?300:3500);const h=v&&v.c&&v.c[n];const c=await caches.open(CV);
+ if(!v||v.t<t0-(pag?0:120000)){const s=await suyas(c,n),k=s[s.length-1],hit=k&&await c.match(k);if(hit){if(pag){LENTO=Date.now();if(e.request.mode==='navigate')e.waitUntil(alDia(e,u,k.url));}return hit;}}      // v1160
  if(h){const hit=await c.match(llave(n,h));if(hit)return hit;}
  try{const r=await fetch(e.request.url,{cache:'no-store'});      // v1040: por dirección, no con e.request: al restaurar la app, Chrome respondía con su copia vieja aunque se pidiera «no-store»
    if(r.ok){if(h)e.waitUntil(guardar(n,h,r.clone(),u));else{const cp=r.clone();e.waitUntil(caches.open(CACHE).then(x=>x.put(n==='Campo.html'?'./Campo.html':(u.origin+u.pathname),cp)).catch(()=>{}));}}
@@ -63,6 +75,9 @@ self.addEventListener('fetch',e0=>{const u=new URL(e0.request.url);const e=esDat
  const esPag=u.pathname.endsWith('/');      // v444: la raíz sin señal abre la app guardada
  if(esPag||esDato){   // red primero (datos nuevos), si no hay red la copia guardada
   // v551: se guarda con la dirección SIN parámetros (?t=, ?g=): una sola copia por archivo, siempre la última que llegó; sin red se busca ignorándolos
-  const key=(u.origin+u.pathname);e.respondWith(fetch(e.request.url,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp));if(/\/Campo_version\.json$/.test(u.pathname))r.clone().json().then(anotarVer).catch(()=>{});}return r;})
+  const key=(u.origin+u.pathname);
+  if(/\/Campo_version\.json$/.test(u.pathname)){e.respondWith(version1160(u,key));return;}      // v1160
+  if(LENTO&&/\/Campo_(extra|pesos_x_\d+)\.json\.gz$/.test(u.pathname)){e.respondWith(caches.match(key,{ignoreSearch:true}).then(x=>x||fetch(u.href,{cache:'no-store'})));return;}      // v1160
+  e.respondWith(fetch(e.request.url,{cache:'no-store'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(CACHE).then(c=>c.put(key,cp));if(/\/Campo_version\.json$/.test(u.pathname))r.clone().json().then(anotarVer).catch(()=>{});}return r;})
    .catch(()=>caches.match(key,{ignoreSearch:true}).then(x=>x||(esPag?caches.open(CV).then(c=>suyas(c,'Campo.html').then(s=>s.length?c.match(s[s.length-1]):caches.match('./Campo.html'))):x))));return;}
  e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(r=>{if(r.ok||r.type==='opaque'){const cp=r.clone();caches.open(CACHE).then(c=>{if(!esTile)c.put(e.request,cp);else c.keys().then(ks=>{if(ks.length<60000)c.put(e.request,cp);});});}return r;}).catch(()=>hit)));});
