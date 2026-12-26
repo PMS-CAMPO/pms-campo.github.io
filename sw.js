@@ -48,6 +48,7 @@ async function guardar(n,h,r,u){try{const buf=await r.arrayBuffer();
   const c=await caches.open(CV);for(const k of await suyas(c,n))await c.delete(k);
   await c.put(llave(n,h),new Response(buf,{headers:{'Content-Type':r.headers.get('Content-Type')||''}}));
   if(VER&&VER.c){for(const k of await c.keys()){const m=/\/__v651\/([^?]+)\?h=/.exec(k.url);if(m&&!(m[1] in VER.c))await c.delete(k);}}      // archivos que ya no existen (p. ej. una parte de fichas menos)
+  if(n==='Campo.html')await guardarLista(h);      // v1180
   const v=await caches.open(CACHE);await v.delete(n==='Campo.html'?new URL('Campo.html',self.registration.scope).href:(u.origin+u.pathname));      // la copia de antes (sin versión) ya no hace falta
  }catch(e){}}
 // v1160 (24-dic-2026: con señal mala la app tardó hasta 53 s en abrir teniendo todo guardado): si la red no alcanza a decir cuál es la última
@@ -55,7 +56,7 @@ async function guardar(n,h,r,u){try{const buf=await r.arrayBuffer();
 // LENTO: cuándo se respondió con la copia. Campo_version.json y Campo_extra van siempre del mismo lado: con la versión vieja, la app nota sola el cambio.
 let LENTO=0,NAV=0;
 async function alDia(e,u,tengo){try{const t0=Date.now(),v=await verActual(0,120000),h=v&&v.t>=t0&&v.c&&v.c['Campo.html'];if(!h||tengo===llave('Campo.html',h))return;
-  const r=await fetch(u.href,{cache:'no-store'});if(!r.ok)return;await guardar('Campo.html',h,r,u);if(!await (await caches.open(CV)).match(llave('Campo.html',h)))return;
+  await bajar('Campo.html',h,u);if(!await (await caches.open(CV)).match(llave('Campo.html',h)))return;
   const w=e.resultingClientId&&await self.clients.get(e.resultingClientId);if(w)w.postMessage({v1160:'nueva'});}catch(x){}}
 // v1170 (25-dic-2026: con todo guardado y señal lenta, el celular duró de 12 a 28 s bajando la página o los datos nuevos antes de mostrar algo): al abrir,
 // bajar lo nuevo también tiene tope (TOPE). Si no alcanza, se abre lo guardado, la descarga sigue por detrás y la app avisa cuando ya está. Campo_version.json
@@ -64,7 +65,19 @@ const TOPE=5000,BAJA={};let EXTRA=null,PEND=null;      // BAJA: descargas en cur
 const abriendo=()=>Date.now()-NAV<60000,lento=()=>LENTO>=NAV&&LENTO>0,dir=n=>new URL('datos/'+n,self.registration.scope).href;
 const una=(k,f)=>BAJA[k]||(BAJA[k]=f().finally(()=>{delete BAJA[k];}));
 const avisar=async id=>{try{const w=id&&await self.clients.get(id);if(w)w.postMessage({v1160:'nueva'});}catch(x){}};
-const bajar=(n,h,u)=>una(n+h,async()=>{const r=await fetch(u.href,{cache:'no-store'});if(!r.ok)throw new Error(n+' '+r.status);const H={'Content-Type':r.headers.get('Content-Type')||''},buf=await r.arrayBuffer();
+// v1180 (25-dic-2026): una versión nueva ya no obliga a bajar la página completa. El PC la publica también en trozos (pagina_trozos.py): se compara la lista
+// nueva con la de la página guardada, se bajan solo los trozos que faltan y se arma. Se usa ÚNICAMENTE si la huella de lo armado es la de la versión
+// publicada; ante cualquier duda (falta un trozo, no hay lista, cambió casi todo) devuelve null y se baja completa, como siempre.
+const LISTA=()=>new URL('__v1180/lista',self.registration.scope).href,limpia=b=>new TextEncoder().encode(new TextDecoder('utf-8',{ignoreBOM:true}).decode(b).replace(/\r\n/g,'\n'));
+async function lista(h){const r=await fetch(new URL('trozos/lista.json?h='+h,self.registration.scope).href,{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j&&j.h===h&&Array.isArray(j.t)?j:null;}
+async function porTrozos(h){try{if(typeof DecompressionStream==='undefined')return null;const g=await (await caches.open(CACHE)).match(LISTA());if(!g)return null;const a=await g.json(),p=await (await caches.open(CV)).match(llave('Campo.html',a.h));if(!p)return null;
+ const b=await lista(h);if(!b)return null;const v=limpia(await p.arrayBuffer()),T={};let i=0;for(const [s,n] of a.t){T[s]=v.subarray(i,i+n);i+=n;}if(i!==v.length)return null;
+ const falta=new Map(b.t.filter(x=>!T[x[0]])),tot=b.t.reduce((s,x)=>s+x[1],0);let kb=0;falta.forEach(n=>kb+=n);if(kb>tot*.6)return null;
+ await Promise.all([...falta.keys()].map(async s=>{const r=await fetch(new URL('trozos/'+s+'.gz',self.registration.scope).href);if(!r.ok)throw new Error('trozo '+r.status);T[s]=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());}));
+ const o=new Uint8Array(tot);i=0;for(const [s,n] of b.t){if(T[s].length!==n)return null;o.set(T[s],i);i+=n;}
+ return await sha16(o)===h?new Response(o.buffer,{headers:{'Content-Type':'text/html; charset=utf-8'}}):null;}catch(x){return null;}}
+async function guardarLista(h){try{const c=await caches.open(CACHE),g=await c.match(LISTA());if(g&&(await g.json()).h===h)return;const j=await lista(h);if(j)await c.put(LISTA(),new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}));}catch(x){}}
+const bajar=(n,h,u)=>una(n+h,async()=>{const r=(n==='Campo.html'&&await porTrozos(h))||await fetch(u.href,{cache:'no-store'});if(!r.ok)throw new Error(n+' '+r.status);const H={'Content-Type':r.headers.get('Content-Type')||''},buf=await r.arrayBuffer();
  await guardar(n,h,new Response(buf.slice(0),{headers:H}),u);return {buf,H};}).then(x=>new Response(x.buf.slice(0),{headers:x.H}));
 async function guardarExtra(n,buf,H,h){const c=await caches.open(CACHE);await c.put(dir(n),new Response(buf,{headers:Object.assign({'X-PMS-H':h||''},H)}));
  if(PEND&&PEND.n===n&&PEND.h===h){const p=PEND;PEND=null;await dejar(c,p.key,p.txt,p.v);}}
