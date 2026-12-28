@@ -1,5 +1,5 @@
 {
-"generado": "2026-12-28 08:19",
+"generado": "2026-12-28 08:39",
 "secciones": 4788,
 "fotos": 1162,
 "escenarios": [
@@ -36,7 +36,7 @@
 "Campo_fichas_p5.json.gz"
 ],
 "extra_gz": "Campo_extra.json.gz",
-"extra_h": "5bb5acf865",
+"extra_h": "3a95cbad48",
 "cache": {
 "Campo.html": "b5a5a0a7c66a4d35",
 "Campo_fichas_1.json.gz": "8debef2dd6b513e5",
@@ -81,7 +81,7 @@
 "CTO 2027-01": 117
 }
 },
-"rapida": "2026-12-28 08:19",
+"rapida": "2026-12-28 08:39",
 "extra2_gz": "Campo_extra2.json.gz",
 "extra3_gz": "Campo_extra3.json.gz"
 }
