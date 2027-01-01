@@ -14,7 +14,10 @@ self.addEventListener('install',e=>{try{if(e.addRoutes)Promise.resolve(e.addRout
 // v444: al publicar no se borra 'pms-campo-v3' (los mapas y fotos que se bajaron con «⬇ Sin conexión»)
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='pms-campo-v3'&&k!==CV).map(k=>caches.delete(k))))
  .then(()=>caches.open(CACHE)).then(c=>c.keys().then(rs=>Promise.all(rs.filter(r=>{const x=new URL(r.url);return x.search&&/\/datos\//.test(x.pathname);}).map(r=>c.delete(r))))).catch(()=>{})      // v551: limpia las copias con ?t= que se acumulaban
- .then(()=>self.clients.claim()));});
+ .then(()=>{RECIEN=Date.now();return self.clients.claim();}));});      // v1460
+// v1460 (1-ene-2027): recién instalado (celular nuevo o que borró lo guardado), le va diciendo a la app cuánto lleva bajado, para que la espera no parezca quieta
+let RECIEN=0,KB=0,DICHO=0;
+const contar=r=>{try{if(!r.ok||!r.body||Date.now()-RECIEN>900000)return r;return new Response(r.body.pipeThrough(new TransformStream({transform(b,c){KB+=b.byteLength/1024;c.enqueue(b);if(Date.now()-DICHO>400){DICHO=Date.now();self.clients.matchAll({type:'window'}).then(L=>L.forEach(w=>w.postMessage({v1460:KB}))).catch(()=>{});}}})),{status:r.status,statusText:r.statusText,headers:r.headers});}catch(x){return r;}};
 let VER=null;      // v651: la última Campo_version.json vista {c: huellas por archivo, t: cuándo}
 const anotarVer=j=>{if(j&&typeof j==='object')VER={c:j.cache||null,eh:j.extra_h||'',t:Date.now()};};
 const conTope=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('tope')),ms))]);
@@ -77,7 +80,7 @@ async function porTrozos(h){try{if(typeof DecompressionStream==='undefined')retu
  const o=new Uint8Array(tot);i=0;for(const [s,n] of b.t){if(T[s].length!==n)return null;o.set(T[s],i);i+=n;}
  return await sha16(o)===h?new Response(o.buffer,{headers:{'Content-Type':'text/html; charset=utf-8'}}):null;}catch(x){return null;}}
 async function guardarLista(h){try{const c=await caches.open(CACHE),g=await c.match(LISTA());if(g&&(await g.json()).h===h)return;const j=await lista(h);if(j)await c.put(LISTA(),new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}));}catch(x){}}
-const bajar=(n,h,u)=>una(n+h,async()=>{const r=(n==='Campo.html'&&await porTrozos(h))||await fetch(u.href,{cache:'no-store'});if(!r.ok)throw new Error(n+' '+r.status);const H={'Content-Type':r.headers.get('Content-Type')||''},buf=await r.arrayBuffer();
+const bajar=(n,h,u)=>una(n+h,async()=>{const r=(n==='Campo.html'&&await porTrozos(h))||contar(await fetch(u.href,{cache:'no-store'}));if(!r.ok)throw new Error(n+' '+r.status);const H={'Content-Type':r.headers.get('Content-Type')||''},buf=await r.arrayBuffer();
  await guardar(n,h,new Response(buf.slice(0),{headers:H}),u);return {buf,H};}).then(x=>new Response(x.buf.slice(0),{headers:x.H}));
 async function guardarExtra(n,buf,H,h){const c=await caches.open(CACHE);await c.put(dir(n),new Response(buf,{headers:Object.assign({'X-PMS-H':h||''},H)}));
  if(PEND&&PEND.n===n&&PEND.h===h){const p=PEND;PEND=null;await dejar(c,p.key,p.txt,p.v);}}
@@ -102,7 +105,7 @@ async function version1160(u,key){const abre=abriendo(),c=await caches.open(CACH
  if(r.ok)LENTO=0;return r;}
 async function extra1170(e,u,n){const c=await caches.open(CACHE),hit=await c.match(dir(n),{ignoreSearch:true}),h=PEND?PEND.h:VER&&VER.eh;
  if(hit&&((lento()&&abriendo())||(EXTRA&&EXTRA.h===h&&EXTRA.t>=NAV&&hit.headers.get('X-PMS-H')===h)))return hit;
- try{const r=await fetch(u.href,{cache:'no-store'});if(r.ok){const cp=r.clone();e.waitUntil(cp.arrayBuffer().then(b=>guardarExtra(n,b,{'Content-Type':r.headers.get('Content-Type')||''},h)).catch(()=>{}));}return r;}catch(x){if(hit)return hit;throw x;}}
+ try{const r=contar(await fetch(u.href,{cache:'no-store'}));if(r.ok){const cp=r.clone();e.waitUntil(cp.arrayBuffer().then(b=>guardarExtra(n,b,{'Content-Type':r.headers.get('Content-Type')||''},h)).catch(()=>{}));}return r;}catch(x){if(hit)return hit;throw x;}}
 async function pesado(e,u){const n=u.pathname.endsWith('Campo.html')?'Campo.html':u.pathname.split('/').pop();
  const pag=n==='Campo.html',nav=e.request.mode==='navigate',t0=Date.now();if(pag&&nav)NAV=t0;const v=await verActual(pag?0:120000,!pag&&lento()?300:3500);const h=v&&v.c&&v.c[n];const c=await caches.open(CV);
  const s=await suyas(c,n),vieja=s.length?await c.match(s[s.length-1]):null;
@@ -113,7 +116,7 @@ async function pesado(e,u){const n=u.pathname.endsWith('Campo.html')?'Campo.html
  if(h&&vieja&&(pag?nav:abriendo())){const id=pag?e.resultingClientId:e.clientId,p=bajar(n,h,u);      // v1170: hay una nueva y también una guardada
   try{return await conTope(p,!pag&&lento()?50:Math.max(1000,TOPE-(Date.now()-t0)));}catch(x){LENTO=Date.now();e.waitUntil(p.then(()=>{if(!/^Campo_fijo/.test(n))return avisar(id);}).catch(()=>{}));return vieja;}}
  try{if(h&&/^Campo_fijo/.test(n))return await bajar(n,h,u);      // v1175: una sola descarga aunque se pida dos veces
-  const r=await fetch(e.request.url,{cache:'no-store'});      // v1040: por dirección, no con e.request: al restaurar la app, Chrome respondía con su copia vieja aunque se pidiera «no-store»
+  const r=contar(await fetch(e.request.url,{cache:'no-store'}));      // v1040: por dirección, no con e.request: al restaurar la app, Chrome respondía con su copia vieja aunque se pidiera «no-store»
    if(r.ok){if(h)e.waitUntil(guardar(n,h,r.clone(),u));else{const cp=r.clone();e.waitUntil(caches.open(CACHE).then(x=>x.put(n==='Campo.html'?'./Campo.html':(u.origin+u.pathname),cp)).catch(()=>{}));}}
    return r;}
  catch(err){if(vieja)return vieja;      // sin red: la copia guardada (de la versión que sea)
